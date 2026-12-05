@@ -1,0 +1,85 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const E = require("../js/engine.js");
+const { VOWEL_KEYS } = require("../js/layout.js");
+
+const V = Object.fromEntries(VOWEL_KEYS.map((k) => [k.kind === "vowel" ? k.label : k.sign, k]));
+
+function run(steps) {
+  let s = E.createState();
+  for (const step of steps) {
+    if (step === "ARROW") s = E.arrow(s);
+    else if (step === "SPACE") s = E.space(s);
+    else if (step === "BACK") s = E.backspace(s);
+    else if (step === "UNDO") s = E.undo(s);
+    else if (step === "VOWELS") s = E.openVowels(s);
+    else if (step.startsWith("v:")) s = E.vowel(s, V[step.slice(2)]);
+    else s = E.consonant(s, step);
+  }
+  return s;
+}
+
+test("A1 namaste", () => {
+  assert.equal(run(["न", "v:अ", "म", "v:अ", "स", "ARROW", "त", "v:ए"]).text, "नमस्ते");
+});
+
+test("A2 skipping everything gives nmste", () => {
+  assert.equal(run(["न", "ARROW", "म", "ARROW", "स", "ARROW", "त", "v:ए"]).text, "न्म्स्ते");
+});
+
+test("A3 seb ends on a bare consonant with space", () => {
+  assert.equal(run(["स", "v:ए", "ब", "SPACE"]).text, "सेब ");
+});
+
+test("A4/A5 matras", () => {
+  assert.equal(run(["क", "v:आ"]).text, "का");
+  assert.equal(run(["क", "v:इ"]).text, "कि");
+});
+
+test("A6 standalone vowel", () => {
+  const s = run(["VOWELS", "v:ई"]);
+  assert.equal(s.text, "ई");
+  assert.equal(s.layer, E.LAYER.CONSONANTS);
+});
+
+test("A7 backspace drops pending consonant", () => {
+  const s = run(["क", "BACK"]);
+  assert.equal(s.text, "");
+  assert.equal(s.pending, "");
+  assert.equal(s.layer, E.LAYER.CONSONANTS);
+});
+
+test("A8 nuqta then vowel", () => {
+  assert.equal(run(["ज", "v:\u093C", "v:आ"]).text, "ज़ा");
+});
+
+test("A9 hindi", () => {
+  assert.equal(run(["ह", "v:इ", "न", "ARROW", "द", "v:ई"]).text, "हिन्दी");
+});
+
+test("A10 arrow cancels standalone vowel mode", () => {
+  const s = run(["VOWELS", "ARROW"]);
+  assert.equal(s.text, "");
+  assert.equal(s.layer, E.LAYER.CONSONANTS);
+});
+
+test("signs: anusvara on consonant and after standalone vowel", () => {
+  assert.equal(run(["क", "v:ं"]).text, "कं");
+  assert.equal(run(["VOWELS", "v:अ", "VOWELS", "v:ं"]).text, "अं");
+});
+
+test("backspace removes matra before consonant", () => {
+  assert.equal(run(["क", "v:इ", "BACK"]).text, "क");
+});
+
+test("undo restores previous state", () => {
+  const s = run(["क", "v:आ", "UNDO"]);
+  assert.equal(s.text, "");
+  assert.equal(s.pending, "क");
+  assert.equal(s.layer, E.LAYER.MATRA);
+});
+
+test("nuqta is ignored on conjuncts and repeats", () => {
+  assert.equal(run(["क्ष", "v:\u093C", "v:आ"]).text, "क्षा");
+  assert.equal(run(["क", "v:\u093C", "v:\u093C", "v:अ"]).text, "क़");
+});

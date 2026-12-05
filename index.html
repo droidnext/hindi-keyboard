@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Hindi Flick Keyboard</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <main class="phone">
+      <section class="compose">
+        <div id="output" class="output" aria-live="polite"></div>
+        <div class="status">
+          <span id="mode"></span>
+          <button id="clear" type="button" class="link">Clear</button>
+        </div>
+      </section>
+
+      <section id="keyboard" class="keyboard" aria-label="Hindi keyboard">
+        <div class="board">
+          <div class="side side-left">
+            <button type="button" class="key fn" id="arrow" title="Skip vowel (halant) / cancel">→</button>
+            <button type="button" class="key fn" id="undo" title="Undo">↺</button>
+            <button type="button" class="key fn" id="emoji" title="Emoji (placeholder)">☺</button>
+          </div>
+
+          <div id="center" class="center"></div>
+
+          <div class="side side-right">
+            <button type="button" class="key fn" id="backspace" title="Backspace">⌫</button>
+            <button type="button" class="key fn tall" id="space" title="Space">
+              <span class="space-label">space</span>
+              <span class="corner">HI</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="footer">
+          <button type="button" class="icon" title="Switch keyboard (placeholder)">🌐</button>
+          <div class="home-bar"></div>
+          <button type="button" class="icon" title="Voice (placeholder)">🎤</button>
+        </div>
+      </section>
+
+      <div id="flick" class="flick" hidden></div>
+    </main>
+
+    <script src="js/layout.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/keyboard.js"></script>
+  </body>
+</html>

@@ -1,0 +1,296 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #e9ebef;
+  font-family: -apple-system, "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  height: 100%;
+  max-height: 844px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+@media (min-width: 500px) {
+  .phone {
+    border-radius: 36px;
+  }
+}
+
+/* Compose area */
+
+.compose {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 16px 12px;
+  gap: 8px;
+}
+
+.output {
+  flex: 1;
+  font-size: 30px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f6f7f9;
+  overflow-y: auto;
+}
+
+.output .pending {
+  text-decoration: underline;
+  text-decoration-color: #2f7cf6;
+  text-underline-offset: 6px;
+  color: #2f7cf6;
+}
+
+.output .caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: #2f7cf6;
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: #2f7cf6;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Keyboard */
+
+.keyboard {
+  background: #d1d4db;
+  padding: 8px 4px 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr 3.4fr 1fr;
+  gap: 6px;
+  height: 230px;
+}
+
+.side {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.side-right .tall {
+  grid-row: span 2;
+}
+
+.center {
+  display: grid;
+  gap: 6px;
+}
+
+.center.consonants {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.center.vowels {
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 26px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  padding: 0;
+}
+
+.key:active,
+.key.pressed {
+  background: #e4e6ea;
+}
+
+.key.fn {
+  background: #aeb3be;
+  color: #2b2b2b;
+  font-size: 22px;
+}
+
+.key.fn:active {
+  background: #fff;
+}
+
+.key.fn.highlight {
+  background: #2f7cf6;
+  color: #fff;
+}
+
+.space-label {
+  font-size: 13px;
+  color: #444;
+}
+
+.corner {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  font-size: 9px;
+  color: #555;
+}
+
+.consonants .key {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.consonants .key.punct {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.vowels .key {
+  font-size: 17px;
+  border-radius: 5px;
+}
+
+.vowels .key .preview {
+  font-size: 11px;
+  color: #2f7cf6;
+  margin-top: 1px;
+  line-height: 1;
+}
+
+.vowels .key:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px 4px;
+}
+
+.icon {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  opacity: 0.7;
+}
+
+.home-bar {
+  width: 130px;
+  height: 5px;
+  border-radius: 3px;
+  background: #111;
+}
+
+/* Flick popup */
+
+.flick {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, var(--cell));
+  grid-template-rows: repeat(3, var(--cell));
+  pointer-events: none;
+  z-index: 10;
+}
+
+.flick[hidden] {
+  display: none;
+}
+
+.flick .cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 600;
+  background: #fff;
+  color: #111;
+  border: 1px solid #c5c9d1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.flick .cell.active {
+  background: #2f7cf6;
+  color: #fff;
+  border-color: #2f7cf6;
+}
+
+.flick .up {
+  grid-area: 1 / 2;
+  border-radius: 8px 8px 0 0;
+}
+
+.flick .left {
+  grid-area: 2 / 1;
+  border-radius: 8px 0 0 8px;
+}
+
+.flick .mid {
+  grid-area: 2 / 2;
+}
+
+.flick .right {
+  grid-area: 2 / 3;
+  border-radius: 0 8px 8px 0;
+}
+
+.flick .down {
+  grid-area: 3 / 2;
+  border-radius: 0 0 8px 8px;
+}
