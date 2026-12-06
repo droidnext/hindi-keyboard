@@ -4,7 +4,6 @@
   const { CONSONANT_KEYS, DIRECTIONS, VOWEL_KEYS } = window.HKLayout;
   const E = window.HKEngine;
 
-  const FLICK_THRESHOLD = 20;
   const POPUP_MARGIN = 4;
   const FLICK_CELL_CLASS = { center: "mid", up: "up", left: "left", right: "right", down: "down" };
 
@@ -119,12 +118,6 @@
 
   // ---------- Flick gesture ----------
 
-  function directionFor(dx, dy) {
-    if (Math.hypot(dx, dy) < FLICK_THRESHOLD) return "center";
-    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
-    return dy > 0 ? "down" : "up";
-  }
-
   function showFlick(btn, cells) {
     const keyRect = btn.getBoundingClientRect();
     const phoneRect = els.phone.getBoundingClientRect();
@@ -160,40 +153,116 @@
     els.flick.hidden = true;
   }
 
-  function attachFlick(btn, getCells, onCommit) {
-    let start = null;
-    let dir = "center";
+  // The popup is drawn on top of the keys around the one being pressed, and it
+  // lets events through. Tracking the gesture on the window, and choosing the
+  // popup cell nearest the pointer, means the letter that is highlighted is the
+  // letter that gets typed, instead of the key sitting underneath the popup.
+  let gesture = null;
+  let swallowClick = false;
 
+  function cellAt(x, y) {
+    let best = "center";
+    let bestDist = Infinity;
+    for (const cell of els.flick.children) {
+      const r = cell.getBoundingClientRect();
+      const dist = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = cell.dataset.dir;
+      }
+    }
+    return best;
+  }
+
+  function attachFlick(btn, getCells, onCommit) {
+    btn.dataset.flick = "";
     btn.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
-      btn.setPointerCapture(e.pointerId);
-      start = { x: e.clientX, y: e.clientY };
-      dir = "center";
+      gesture = { btn, onCommit, pointerId: e.pointerId, dir: "center" };
       btn.classList.add("pressed");
       showFlick(btn, getCells());
-      highlightFlick(dir);
+      highlightFlick("center");
     });
-
-    btn.addEventListener("pointermove", (e) => {
-      if (!start) return;
-      const nextDir = directionFor(e.clientX - start.x, e.clientY - start.y);
-      if (nextDir !== dir) {
-        dir = nextDir;
-        highlightFlick(dir);
-      }
-    });
-
-    const finish = (commit) => {
-      if (!start) return;
-      start = null;
-      btn.classList.remove("pressed");
-      hideFlick();
-      if (commit) onCommit(DIRECTIONS.indexOf(dir));
-    };
-
-    btn.addEventListener("pointerup", () => finish(true));
-    btn.addEventListener("pointercancel", () => finish(false));
   }
+
+  function trackTo(x, y) {
+    if (!gesture || x == null) return;
+    const dir = cellAt(x, y);
+    if (dir !== gesture.dir) {
+      gesture.dir = dir;
+      highlightFlick(dir);
+    }
+  }
+
+  function endGesture(commit, x, y) {
+    if (!gesture) return;
+    trackTo(x, y);
+    const { btn, onCommit, dir } = gesture;
+    gesture = null;
+    btn.classList.remove("pressed");
+    hideFlick();
+    // The browser may still fire a click on whatever is under the pointer.
+    // Swallow clicks from this release only; a later tap must go through.
+    swallowClick = true;
+    setTimeout(() => {
+      swallowClick = false;
+    }, 0);
+    if (commit && dir) onCommit(DIRECTIONS.indexOf(dir));
+  }
+
+  const pointOf = (e) => {
+    const t = e.changedTouches ? e.changedTouches[0] : e;
+    return t && t.clientX != null ? [t.clientX, t.clientY] : [];
+  };
+  const mine = (e) => gesture && e.pointerId === gesture.pointerId;
+
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!gesture || e.pointerId === gesture.pointerId) return;
+      // The release of the swipe never arrived, and this press landed on the
+      // key underneath the popup. Finish the swipe and drop the press.
+      endGesture(true, e.clientX, e.clientY);
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!mine(e)) return;
+      if (e.pointerType === "mouse" && e.buttons === 0) endGesture(true, e.clientX, e.clientY);
+      else trackTo(e.clientX, e.clientY);
+    },
+    true
+  );
+  window.addEventListener("touchmove", (e) => gesture && trackTo(...pointOf(e)), { capture: true, passive: true });
+  window.addEventListener(
+    "pointerup",
+    (e) => {
+      if (!mine(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      endGesture(true, e.clientX, e.clientY);
+    },
+    true
+  );
+  window.addEventListener("mouseup", (e) => gesture && endGesture(true, e.clientX, e.clientY), true);
+  window.addEventListener("touchend", (e) => gesture && endGesture(true, ...pointOf(e)), true);
+  window.addEventListener("pointercancel", (e) => mine(e) && endGesture(false), true);
+  window.addEventListener("blur", () => endGesture(false));
+  window.addEventListener(
+    "click",
+    (e) => {
+      if (!swallowClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+  document.getElementById("keyboard").addEventListener("dragstart", (e) => e.preventDefault());
 
   // ---------- Function keys ----------
 

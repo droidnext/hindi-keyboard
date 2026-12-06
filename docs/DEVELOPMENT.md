@@ -60,7 +60,7 @@ The state is `{ text, pending, layer, history }`:
 ### `js/keyboard.js`: UI
 
 - Rebuilds the center grid whenever the screen changes between consonants and vowels.
-- Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. Swipes use pointer events. Moving less than 20 px counts as a tap; otherwise the larger of the horizontal and vertical movement picks the direction. `FLICK_THRESHOLD` sets the distance.
+- Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. The gesture is followed on the window, not the key: the popup is drawn over the surrounding keys and lets events through, so a release on the key underneath would otherwise type that key. The highlighted option is whichever popup cell is nearest the pointer, and the click that follows the release is swallowed.
 - The vowel screen shows only vowel and sign labels, never the pending consonant. Choices that can't be used (nuqta on a conjunct, or in standalone-vowel mode) are greyed out.
 - Popup cells are 90% of the key's shorter side, and `showFlick` shifts the popup to stay inside the screen (`POPUP_MARGIN` from each edge).
 
@@ -69,7 +69,7 @@ The state is `{ text, pending, layer, history }`:
 - **Move letters between swipe directions:** edit the `flicks` arrays (consonants) or `options` arrays (vowels) in `js/layout.js`. Keep the order center, left, up, right, down.
 - **Change the vowel keys:** edit `VOWEL_KEYS`. The grid is 2 by 2, so keep 4 keys of 5 options each, or change `.center.vowels` in `css/styles.css`.
 - **Change what a key does:** edit the matching function in `js/engine.js`, then add or update a test.
-- **Change swipe sensitivity:** edit `FLICK_THRESHOLD` in `js/keyboard.js`.
+- **Change how a swipe chooses a letter:** `cellAt` in `js/keyboard.js` picks the popup cell nearest the pointer.
 
 When you change behaviour, update [SPEC.md](SPEC.md) as well, especially the acceptance scenarios.
 

@@ -54,7 +54,7 @@ Seven consonant keys, one **अ** key (standalone vowels), and one punctuation k
 
 Every swipe key, consonant or vowel, holds up to five letters in **alphabet order**: the **center** (tap), then **left**, then clockwise: **up**, **right**, **down**.
 
-Press and slide past a small distance (about 20 px) to pick a direction. While the finger is down, a cross-shaped popup shows all five options and highlights the current one. Releasing commits it.
+While the finger is down, a cross-shaped popup shows all five options. The option nearest the finger is highlighted, so the letter you are pointing at is the letter you get, even when that popup cell sits on top of another key. Releasing commits the highlighted option.
 
 ```
         up (3)
