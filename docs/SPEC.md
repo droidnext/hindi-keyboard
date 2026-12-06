@@ -100,7 +100,9 @@ The earlier 4×5 grid of 20 tap keys was too small to hit reliably, so the vowel
 
 The **अ** key is the exception: its tap gives the "a" sound, and its swipes carry the signs instead of vowels.
 
-Each key shows its center vowel. In matra mode, a small preview under the key shows the result with the pending consonant, and the swipe popup shows the full result for each direction (with `क` pending, the आ popup shows `का कि की कु कू`). Options that can't be used right now, such as nuqta on a conjunct, are greyed out in the popup.
+The vowel screen shows **only vowels and signs**, never the pending consonant, so the two are not confused. Each key shows its center vowel, and the swipe popup shows the five vowels or signs on that key (the आ popup shows `आ इ ई उ ऊ`). The pending consonant is visible only in the text field, underlined.
+
+Each popup cell is about the same size as the key (90% of its shorter side). Near the screen edges the popup shifts just enough to stay fully visible. Options that can't be used right now, such as nuqta on a conjunct, are greyed out in the popup.
 
 ## 4. Input model
 

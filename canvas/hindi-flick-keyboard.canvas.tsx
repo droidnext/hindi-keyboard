@@ -106,11 +106,6 @@ function reduce(s: KbState, a: Action): KbState {
   }
 }
 
-function previewFor(s: KbState, o: VowelOption): string {
-  if (s.layer !== "matra") return "";
-  return s.pending + (o.kind === "vowel" ? o.matra : o.sign);
-}
-
 function optionBlocked(s: KbState, o: VowelOption): boolean {
   return o.kind === "nuqta" && (s.layer !== "matra" || Array.from(s.pending).length !== 1);
 }
@@ -254,7 +249,8 @@ function Keyboard({
     },
   });
 
-  const flickPopup = (cells: Cell[], dir: Dir, cellSize: number) => {
+  // Popup cells are 90% of the key's size, centered on the key.
+  const flickPopup = (cells: Cell[], dir: Dir, fontSize: number) => {
     const pos: Record<Dir, { dx: number; dy: number }> = {
       center: { dx: 0, dy: 0 },
       left: { dx: -1, dy: 0 },
@@ -267,15 +263,15 @@ function Keyboard({
         key={d}
         style={{
           position: "absolute",
-          width: cellSize,
-          height: cellSize,
-          left: `calc(50% - ${cellSize / 2}px + ${pos[d].dx * cellSize}px)`,
-          top: `calc(50% - ${cellSize / 2}px + ${pos[d].dy * cellSize}px)`,
+          width: "90%",
+          height: "90%",
+          left: `${5 + pos[d].dx * 90}%`,
+          top: `${5 + pos[d].dy * 90}%`,
           zIndex: 5,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 20,
+          fontSize,
           fontWeight: 600,
           borderRadius: 6,
           pointerEvents: "none",
@@ -290,7 +286,6 @@ function Keyboard({
     ));
   };
 
-  const isMatra = state.layer === "matra";
   const inVowels = state.layer !== "consonants";
 
   return (
@@ -325,20 +320,15 @@ function Keyboard({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gridTemplateRows: "repeat(2, 1fr)", gap: 5 }}>
           {VOWEL_KEYS.map((k) => {
             const showing = shownFlick && shownFlick.keyId === k.id;
-            const cells = k.options.map((o) => ({ text: previewFor(state, o) || o.label, disabled: optionBlocked(state, o) }));
+            const cells = k.options.map((o) => ({ text: o.label, disabled: optionBlocked(state, o) }));
             return (
               <div
                 key={k.id}
-                style={{ ...keyBase, fontSize: 26, fontWeight: 600, zIndex: showing ? 4 : 1, ...(showing ? pressed : {}) }}
+                style={{ ...keyBase, fontSize: 28, fontWeight: 600, zIndex: showing ? 4 : 1, ...(showing ? pressed : {}) }}
                 {...flickHandlers(k.id, (i) => onAction({ type: "vowel", option: k.options[i] }))}
               >
-                <span>{k.options[0].label}</span>
-                {isMatra && (
-                  <span style={{ fontSize: 12, fontWeight: 400, lineHeight: "12px", color: theme.accent.primary }}>
-                    {previewFor(state, k.options[0])}
-                  </span>
-                )}
-                {showing && flickPopup(cells, shownFlick!.dir, 52)}
+                {k.options[0].label}
+                {showing && flickPopup(cells, shownFlick!.dir, 26)}
               </div>
             );
           })}
@@ -365,7 +355,7 @@ function Keyboard({
                 )}
               >
                 {label}
-                {showing && flickPopup(cells, shownFlick!.dir, 52)}
+                {showing && flickPopup(cells, shownFlick!.dir, 20)}
               </div>
             );
           })}

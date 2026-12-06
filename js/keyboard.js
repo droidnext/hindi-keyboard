@@ -5,6 +5,7 @@
   const E = window.HKEngine;
 
   const FLICK_THRESHOLD = 20;
+  const POPUP_MARGIN = 4;
   const FLICK_CELL_CLASS = { center: "mid", up: "up", left: "left", right: "right", down: "down" };
 
   const els = {
@@ -37,8 +38,6 @@
       renderedLayer = state.layer;
       if (state.layer === E.LAYER.CONSONANTS) renderConsonants();
       else renderVowels();
-    } else if (state.layer !== E.LAYER.CONSONANTS) {
-      updateVowelPreviews();
     }
     els.arrow.classList.toggle("highlight", state.layer !== E.LAYER.CONSONANTS);
     els.undo.disabled = state.history.length === 0;
@@ -61,7 +60,7 @@
   function renderMode() {
     const messages = {
       [E.LAYER.CONSONANTS]: "Tap or flick a consonant · अ for standalone vowels",
-      [E.LAYER.MATRA]: `Swipe a vowel for “${state.pending}” · tap अ = “a” · → = halant (्) · space = end word`,
+      [E.LAYER.MATRA]: "Swipe a vowel · tap अ = “a” · → = halant (्) · space = end word",
       [E.LAYER.INDEPENDENT]: "Swipe a standalone vowel · → to cancel",
     };
     els.mode.textContent = messages[state.layer];
@@ -100,26 +99,15 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "key";
-        const label = document.createElement("span");
-        label.textContent = key.options[0].label;
-        const preview = document.createElement("span");
-        preview.className = "preview";
-        btn.append(label, preview);
+        btn.textContent = key.options[0].label;
         attachFlick(
           btn,
-          () => key.options.map((o) => ({ text: previewFor(o) || o.label, disabled: optionBlocked(o) })),
+          () => key.options.map((o) => ({ text: o.label, disabled: optionBlocked(o) })),
           (i) => dispatch(E.vowel, key.options[i])
         );
-        btn._vowelKey = key;
         return btn;
       })
     );
-    updateVowelPreviews();
-  }
-
-  function previewFor(option) {
-    if (state.layer !== E.LAYER.MATRA) return "";
-    return state.pending + (option.kind === "vowel" ? option.matra : option.sign);
   }
 
   function optionBlocked(option) {
@@ -127,14 +115,6 @@
       option.kind === "nuqta" &&
       (state.layer === E.LAYER.INDEPENDENT || Array.from(state.pending).length !== 1)
     );
-  }
-
-  function updateVowelPreviews() {
-    for (const btn of els.center.children) {
-      const key = btn._vowelKey;
-      if (!key) continue;
-      btn.querySelector(".preview").textContent = previewFor(key.options[0]);
-    }
   }
 
   // ---------- Flick gesture ----------
@@ -148,10 +128,15 @@
   function showFlick(btn, cells) {
     const keyRect = btn.getBoundingClientRect();
     const phoneRect = els.phone.getBoundingClientRect();
-    const cell = Math.min(keyRect.width, keyRect.height, 64) * 0.9;
+    const cell = Math.min(keyRect.width, keyRect.height) * 0.9;
+    const size = cell * 3;
+    const clamp = (value, max) => Math.max(POPUP_MARGIN, Math.min(value, max - size - POPUP_MARGIN));
+    const left = keyRect.left - phoneRect.left + keyRect.width / 2 - cell * 1.5;
+    const top = keyRect.top - phoneRect.top + keyRect.height / 2 - cell * 1.5;
     els.flick.style.setProperty("--cell", `${cell}px`);
-    els.flick.style.left = `${keyRect.left - phoneRect.left + keyRect.width / 2 - cell * 1.5}px`;
-    els.flick.style.top = `${keyRect.top - phoneRect.top + keyRect.height / 2 - cell * 1.5}px`;
+    els.flick.style.fontSize = `${Math.round(cell * 0.4)}px`;
+    els.flick.style.left = `${clamp(left, phoneRect.width)}px`;
+    els.flick.style.top = `${clamp(top, phoneRect.height)}px`;
     els.flick.replaceChildren(
       ...DIRECTIONS.map((dir, i) => {
         const div = document.createElement("div");

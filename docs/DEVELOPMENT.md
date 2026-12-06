@@ -61,7 +61,8 @@ The state is `{ text, pending, layer, history }`:
 
 - Rebuilds the center grid whenever the screen changes between consonants and vowels.
 - Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. Swipes use pointer events. Moving less than 20 px counts as a tap; otherwise the larger of the horizontal and vertical movement picks the direction. `FLICK_THRESHOLD` sets the distance.
-- On the vowel screen, each key shows a small preview of its tap result with the pending consonant, and the swipe popup shows the full result for every direction. Choices that can't be used (nuqta on a conjunct, or in standalone-vowel mode) are greyed out.
+- The vowel screen shows only vowel and sign labels, never the pending consonant. Choices that can't be used (nuqta on a conjunct, or in standalone-vowel mode) are greyed out.
+- Popup cells are 90% of the key's shorter side, and `showFlick` shifts the popup to stay inside the screen (`POPUP_MARGIN` from each edge).
 
 ## Common changes
 
