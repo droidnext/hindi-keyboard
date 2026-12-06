@@ -135,9 +135,8 @@ body {
 }
 
 .center.vowels {
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
 }
 
 .key {
@@ -201,20 +200,16 @@ body {
 }
 
 .vowels .key {
-  font-size: 17px;
-  border-radius: 5px;
+  font-size: 32px;
+  font-weight: 600;
 }
 
 .vowels .key .preview {
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 400;
   color: #2f7cf6;
-  margin-top: 1px;
+  margin-top: 2px;
   line-height: 1;
-}
-
-.vowels .key:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .footer {
@@ -269,6 +264,16 @@ body {
   background: #2f7cf6;
   color: #fff;
   border-color: #2f7cf6;
+}
+
+.flick .cell.disabled {
+  color: #b8bcc5;
+}
+
+.flick .cell.disabled.active {
+  background: #e4e6ea;
+  color: #b8bcc5;
+  border-color: #c5c9d1;
 }
 
 .flick .up {

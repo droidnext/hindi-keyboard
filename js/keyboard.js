@@ -61,8 +61,8 @@
   function renderMode() {
     const messages = {
       [E.LAYER.CONSONANTS]: "Tap or flick a consonant · अ for standalone vowels",
-      [E.LAYER.MATRA]: `Vowel for “${state.pending}” · अ = “a” · → = halant (्) · space = end word`,
-      [E.LAYER.INDEPENDENT]: "Standalone vowel · → to cancel",
+      [E.LAYER.MATRA]: `Swipe a vowel for “${state.pending}” · tap अ = “a” · → = halant (्) · space = end word`,
+      [E.LAYER.INDEPENDENT]: "Swipe a standalone vowel · → to cancel",
     };
     els.mode.textContent = messages[state.layer];
   }
@@ -79,7 +79,14 @@
         if (key.type === "vowels") {
           btn.addEventListener("click", () => dispatch(E.openVowels));
         } else {
-          attachFlick(btn, key);
+          attachFlick(
+            btn,
+            () => key.flicks.map((text) => ({ text, disabled: false })),
+            (i) => {
+              if (key.type === "punct") dispatch(E.punct, key.flicks[i]);
+              else dispatch(E.consonant, key.flicks[i]);
+            }
+          );
         }
         return btn;
       })
@@ -94,11 +101,15 @@
         btn.type = "button";
         btn.className = "key";
         const label = document.createElement("span");
-        label.textContent = key.label;
+        label.textContent = key.options[0].label;
         const preview = document.createElement("span");
         preview.className = "preview";
         btn.append(label, preview);
-        btn.addEventListener("click", () => dispatch(E.vowel, key));
+        attachFlick(
+          btn,
+          () => key.options.map((o) => ({ text: previewFor(o) || o.label, disabled: optionBlocked(o) })),
+          (i) => dispatch(E.vowel, key.options[i])
+        );
         btn._vowelKey = key;
         return btn;
       })
@@ -106,22 +117,23 @@
     updateVowelPreviews();
   }
 
-  function previewFor(key) {
+  function previewFor(option) {
     if (state.layer !== E.LAYER.MATRA) return "";
-    if (key.kind === "nuqta") return state.pending + key.sign;
-    if (key.kind === "sign") return state.pending + key.sign;
-    return state.pending + key.matra;
+    return state.pending + (option.kind === "vowel" ? option.matra : option.sign);
+  }
+
+  function optionBlocked(option) {
+    return (
+      option.kind === "nuqta" &&
+      (state.layer === E.LAYER.INDEPENDENT || Array.from(state.pending).length !== 1)
+    );
   }
 
   function updateVowelPreviews() {
     for (const btn of els.center.children) {
       const key = btn._vowelKey;
       if (!key) continue;
-      btn.querySelector(".preview").textContent = previewFor(key);
-      const nuqtaBlocked =
-        key.kind === "nuqta" &&
-        (state.layer === E.LAYER.INDEPENDENT || Array.from(state.pending).length !== 1);
-      btn.disabled = nuqtaBlocked;
+      btn.querySelector(".preview").textContent = previewFor(key.options[0]);
     }
   }
 
@@ -133,10 +145,10 @@
     return dy > 0 ? "down" : "up";
   }
 
-  function showFlick(btn, key) {
+  function showFlick(btn, cells) {
     const keyRect = btn.getBoundingClientRect();
     const phoneRect = els.phone.getBoundingClientRect();
-    const cell = Math.min(keyRect.width, keyRect.height) * 0.9;
+    const cell = Math.min(keyRect.width, keyRect.height, 64) * 0.9;
     els.flick.style.setProperty("--cell", `${cell}px`);
     els.flick.style.left = `${keyRect.left - phoneRect.left + keyRect.width / 2 - cell * 1.5}px`;
     els.flick.style.top = `${keyRect.top - phoneRect.top + keyRect.height / 2 - cell * 1.5}px`;
@@ -144,8 +156,9 @@
       ...DIRECTIONS.map((dir, i) => {
         const div = document.createElement("div");
         div.className = `cell ${FLICK_CELL_CLASS[dir]}`;
+        if (cells[i].disabled) div.classList.add("disabled");
         div.dataset.dir = dir;
-        div.textContent = key.flicks[i];
+        div.textContent = cells[i].text;
         return div;
       })
     );
@@ -162,7 +175,7 @@
     els.flick.hidden = true;
   }
 
-  function attachFlick(btn, key) {
+  function attachFlick(btn, getCells, onCommit) {
     let start = null;
     let dir = "center";
 
@@ -172,7 +185,7 @@
       start = { x: e.clientX, y: e.clientY };
       dir = "center";
       btn.classList.add("pressed");
-      showFlick(btn, key);
+      showFlick(btn, getCells());
       highlightFlick(dir);
     });
 
@@ -190,10 +203,7 @@
       start = null;
       btn.classList.remove("pressed");
       hideFlick();
-      if (!commit) return;
-      const letter = key.flicks[DIRECTIONS.indexOf(dir)];
-      if (key.type === "punct") dispatch(E.punct, letter);
-      else dispatch(E.consonant, letter);
+      if (commit) onCommit(DIRECTIONS.indexOf(dir));
     };
 
     btn.addEventListener("pointerup", () => finish(true));

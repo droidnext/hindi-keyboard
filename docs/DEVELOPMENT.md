@@ -1,0 +1,103 @@
+# Development guide
+
+How the prototype is built, how to change it, and how to test and publish it. The behaviour itself is defined in [SPEC.md](SPEC.md).
+
+## Requirements
+
+- Any modern browser.
+- [Node.js](https://nodejs.org) 18 or newer, only for running the tests.
+
+There are no dependencies to install and no build step.
+
+## How the code fits together
+
+The page loads three plain scripts in order. They share data through globals in the browser (`window.HKLayout`, `window.HKEngine`) and through `require` in Node, so the same files run in both.
+
+```mermaid
+flowchart LR
+  layout["js/layout.js: keys and tables"] --> engine["js/engine.js: typing logic"]
+  layout --> keyboard["js/keyboard.js: UI and gestures"]
+  engine --> keyboard
+  engine --> tests["tests/engine.test.js"]
+  keyboard --> page["index.html"]
+```
+
+### `js/layout.js`: data only
+
+- `DIRECTIONS`: the swipe order shared by every key: **center, left, up, right, down** (alphabet order, clockwise from left).
+- `CONSONANT_KEYS`: the 9 keys of the consonant screen, in grid order. Consonant and punctuation keys have a `flicks` array in `DIRECTIONS` order.
+- `VOWEL_KEYS`: the 4 swipe keys of the vowel screen, in grid order. Each has an `options` array of 5 choices in `DIRECTIONS` order. Each choice has a `kind`:
+  - `vowel`: has a `label` (the standalone letter) and a `matra` (the sign added to a consonant; empty for अ).
+  - `sign`: anusvara, candrabindu or visarga, with the character in `sign`.
+  - `nuqta`: the nuqta (the अ key's left swipe).
+- `HALANT` and `NUQTA`: the two combining characters the engine adds.
+
+### `js/engine.js`: typing logic
+
+Pure functions with no DOM access. Each takes the current state and returns a new one; if nothing changes, the same object is returned.
+
+The state is `{ text, pending, layer, history }`:
+
+| Field | Meaning |
+|-------|---------|
+| `text` | Committed text |
+| `pending` | The consonant picked but not committed yet (shown underlined) |
+| `layer` | `consonants`, `vowels-matra` or `vowels-independent` |
+| `history` | Earlier states, used by `undo` |
+
+| Function | What it does |
+|----------|--------------|
+| `createState()` | Empty state on the consonant screen |
+| `consonant(state, letter)` | Sets the pending consonant and opens the vowel screen |
+| `openVowels(state)` | Opens the vowel screen for standalone vowels (the अ key) |
+| `punct(state, mark)` | Inserts punctuation |
+| `vowel(state, option)` | Applies one vowel-screen choice (matra, sign or nuqta) |
+| `arrow(state)` | Adds a halant to the pending consonant, or cancels standalone-vowel mode |
+| `space(state)` | Commits the bare pending consonant, then a space |
+| `backspace(state)` | Drops the pending consonant, or deletes one character |
+| `undo(state)` | Goes back one step |
+
+### `js/keyboard.js`: UI
+
+- Rebuilds the center grid whenever the screen changes between consonants and vowels.
+- Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. Swipes use pointer events. Moving less than 20 px counts as a tap; otherwise the larger of the horizontal and vertical movement picks the direction. `FLICK_THRESHOLD` sets the distance.
+- On the vowel screen, each key shows a small preview of its tap result with the pending consonant, and the swipe popup shows the full result for every direction. Choices that can't be used (nuqta on a conjunct, or in standalone-vowel mode) are greyed out.
+
+## Common changes
+
+- **Move letters between swipe directions:** edit the `flicks` arrays (consonants) or `options` arrays (vowels) in `js/layout.js`. Keep the order center, left, up, right, down.
+- **Change the vowel keys:** edit `VOWEL_KEYS`. The grid is 2 by 2, so keep 4 keys of 5 options each, or change `.center.vowels` in `css/styles.css`.
+- **Change what a key does:** edit the matching function in `js/engine.js`, then add or update a test.
+- **Change swipe sensitivity:** edit `FLICK_THRESHOLD` in `js/keyboard.js`.
+
+When you change behaviour, update [SPEC.md](SPEC.md) as well, especially the acceptance scenarios.
+
+## Tests
+
+```bash
+node --test tests/engine.test.js
+```
+
+The tests cover the acceptance scenarios in the spec (A1 to A10) plus edge cases for signs, backspace, undo and nuqta. They test the engine only; the UI is checked by hand in a browser.
+
+## Running locally
+
+Open `index.html` directly, or serve the folder:
+
+```bash
+python3 -m http.server 8765
+```
+
+Then open `http://localhost:8765`. Use the browser's device mode for touch.
+
+## The Cursor canvas
+
+`canvas/hindi-flick-keyboard.canvas.tsx` is a separate, self-contained version of the keyboard for viewing inside Cursor, with buttons that play example words. It has its own copy of the layout and logic, so changes to `js/` are not picked up there automatically. To open it in Cursor, copy it into the project's `canvases` folder under `~/.cursor/projects/`.
+
+## Publishing with GitHub Pages
+
+1. In the GitHub repo, open **Settings**, then **Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+3. The site appears at `https://droidnext.github.io/hindi-keyboard/` after a minute or two.
+
+GitHub Pages on a free account needs the repo to be public.

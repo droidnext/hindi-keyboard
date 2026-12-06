@@ -17,14 +17,16 @@ import {
   useState,
 } from "cursor/canvas";
 
-type Dir = "center" | "up" | "left" | "right" | "down";
+type Dir = "center" | "left" | "up" | "right" | "down";
 type Layer = "consonants" | "matra" | "independent";
 type KbState = { text: string; pending: string; layer: Layer };
 
 type ConsonantKey = { id: string; type: "consonant" | "punct" | "vowels"; label?: string; flicks?: string[] };
-type VowelKey = { label: string; kind: "vowel" | "sign" | "nuqta"; matra?: string; sign?: string };
+type VowelOption = { label: string; kind: "vowel" | "sign" | "nuqta"; matra?: string; sign?: string };
+type VowelKey = { id: string; options: VowelOption[] };
 
-const DIRS: Dir[] = ["center", "up", "left", "right", "down"];
+// Swipe order for every key: center (tap), then clockwise from left: left, up, right, down.
+const DIRS: Dir[] = ["center", "left", "up", "right", "down"];
 const HALANT = "\u094D";
 const NUQTA = "\u093C";
 
@@ -40,27 +42,14 @@ const CONSONANT_KEYS: ConsonantKey[] = [
   { id: "punct", type: "punct", label: "?!।,", flicks: ["।", "?", "!", ",", "."] },
 ];
 
+const vowel = (label: string, matra: string): VowelOption => ({ label, kind: "vowel", matra });
+const sign = (char: string): VowelOption => ({ label: "\u25CC" + char, kind: "sign", sign: char });
+
 const VOWEL_KEYS: VowelKey[] = [
-  { label: "अ", kind: "vowel", matra: "" },
-  { label: "आ", kind: "vowel", matra: "ा" },
-  { label: "इ", kind: "vowel", matra: "ि" },
-  { label: "ई", kind: "vowel", matra: "ी" },
-  { label: "उ", kind: "vowel", matra: "ु" },
-  { label: "ऊ", kind: "vowel", matra: "ू" },
-  { label: "ऋ", kind: "vowel", matra: "ृ" },
-  { label: "ॠ", kind: "vowel", matra: "ॄ" },
-  { label: "ऌ", kind: "vowel", matra: "ॢ" },
-  { label: "ॡ", kind: "vowel", matra: "ॣ" },
-  { label: "ए", kind: "vowel", matra: "े" },
-  { label: "ऐ", kind: "vowel", matra: "ै" },
-  { label: "ओ", kind: "vowel", matra: "ो" },
-  { label: "औ", kind: "vowel", matra: "ौ" },
-  { label: "ऍ", kind: "vowel", matra: "ॅ" },
-  { label: "\u25CC" + NUQTA, kind: "nuqta", sign: NUQTA },
-  { label: "\u25CCं", kind: "sign", sign: "ं" },
-  { label: "ऑ", kind: "vowel", matra: "ॉ" },
-  { label: "\u25CCँ", kind: "sign", sign: "ँ" },
-  { label: "\u25CCः", kind: "sign", sign: "ः" },
+  { id: "a", options: [vowel("अ", ""), { label: "\u25CC" + NUQTA, kind: "nuqta", sign: NUQTA }, sign("ं"), sign("ँ"), sign("ः")] },
+  { id: "aa", options: [vowel("आ", "ा"), vowel("इ", "ि"), vowel("ई", "ी"), vowel("उ", "ु"), vowel("ऊ", "ू")] },
+  { id: "ri", options: [vowel("ऋ", "ृ"), vowel("ॠ", "ॄ"), vowel("ऌ", "ॢ"), vowel("ॡ", "ॣ"), vowel("ए", "े")] },
+  { id: "ai", options: [vowel("ऐ", "ै"), vowel("ओ", "ो"), vowel("औ", "ौ"), vowel("ऍ", "ॅ"), vowel("ऑ", "ॉ")] },
 ];
 
 const EMPTY: KbState = { text: "", pending: "", layer: "consonants" };
@@ -71,7 +60,7 @@ type Action =
   | { type: "consonant"; letter: string }
   | { type: "punct"; mark: string }
   | { type: "openVowels" }
-  | { type: "vowel"; key: VowelKey }
+  | { type: "vowel"; option: VowelOption }
   | { type: "arrow" }
   | { type: "space" }
   | { type: "backspace" };
@@ -89,16 +78,16 @@ function reduce(s: KbState, a: Action): KbState {
     case "openVowels":
       return s.layer === "consonants" ? { ...s, layer: "independent" } : s;
     case "vowel": {
-      const k = a.key;
+      const o = a.option;
       if (s.layer === "matra") {
-        if (k.kind === "nuqta") {
+        if (o.kind === "nuqta") {
           return Array.from(s.pending).length === 1 ? { ...s, pending: s.pending + NUQTA } : s;
         }
-        return commit(s, s.pending + (k.kind === "sign" ? k.sign : k.matra));
+        return commit(s, s.pending + (o.kind === "sign" ? o.sign : o.matra));
       }
       if (s.layer === "independent") {
-        if (k.kind === "nuqta") return s;
-        return commit(s, k.kind === "sign" ? k.sign! : k.label);
+        if (o.kind === "nuqta") return s;
+        return commit(s, o.kind === "sign" ? o.sign! : o.label);
       }
       return s;
     }
@@ -117,25 +106,30 @@ function reduce(s: KbState, a: Action): KbState {
   }
 }
 
-function previewFor(s: KbState, k: VowelKey): string {
+function previewFor(s: KbState, o: VowelOption): string {
   if (s.layer !== "matra") return "";
-  return s.pending + (k.kind === "vowel" ? k.matra : k.sign);
+  return s.pending + (o.kind === "vowel" ? o.matra : o.sign);
+}
+
+function optionBlocked(s: KbState, o: VowelOption): boolean {
+  return o.kind === "nuqta" && (s.layer !== "matra" || Array.from(s.pending).length !== 1);
 }
 
 // ---------- Examples ----------
 
 type Step = { action: Action; flash: string; caption: string };
 
+const swipeCaption = (dir: Dir, what: string) => (dir === "center" ? `tap ${what}` : `swipe ${dir} for ${what}`);
+
 const cons = (letter: string, keyId: string, dir: Dir): Step => ({
   action: { type: "consonant", letter },
   flash: `${keyId}:${dir}`,
-  caption: dir === "center" ? `tap ${letter}` : `flick ${dir} for ${letter}`,
+  caption: swipeCaption(dir, letter),
 });
-const vow = (label: string): Step => ({
-  action: { type: "vowel", key: VOWEL_KEYS.find((k) => k.label === label)! },
-  flash: `v:${label}`,
-  caption: `vowel ${label}`,
-});
+const vow = (keyId: string, dir: Dir): Step => {
+  const option = VOWEL_KEYS.find((k) => k.id === keyId)!.options[DIRS.indexOf(dir)];
+  return { action: { type: "vowel", option }, flash: `${keyId}:${dir}`, caption: swipeCaption(dir, option.label) };
+};
 const arrowStep: Step = { action: { type: "arrow" }, flash: "arrow", caption: "arrow (halant)" };
 const spaceStep: Step = { action: { type: "space" }, flash: "space", caption: "space" };
 
@@ -144,29 +138,49 @@ const EXAMPLES: { id: string; title: string; note: string; steps: Step[] }[] = [
     id: "namaste",
     title: "नमस्ते",
     note: "Tap अ for each \"a\", arrow to join स to त.",
-    steps: [cons("न", "ta", "down"), vow("अ"), cons("म", "pa", "down"), vow("अ"), cons("स", "sha", "left"), arrowStep, cons("त", "ta", "center"), vow("ए")],
+    steps: [
+      cons("न", "ta", "down"),
+      vow("a", "center"),
+      cons("म", "pa", "down"),
+      vow("a", "center"),
+      cons("स", "sha", "up"),
+      arrowStep,
+      cons("त", "ta", "center"),
+      vow("ri", "down"),
+    ],
   },
   {
     id: "nmste",
     title: "न्म्स्ते",
     note: "Skipping every vowel: the \"a\" is never added for you.",
-    steps: [cons("न", "ta", "down"), arrowStep, cons("म", "pa", "down"), arrowStep, cons("स", "sha", "left"), arrowStep, cons("त", "ta", "center"), vow("ए")],
+    steps: [
+      cons("न", "ta", "down"),
+      arrowStep,
+      cons("म", "pa", "down"),
+      arrowStep,
+      cons("स", "sha", "up"),
+      arrowStep,
+      cons("त", "ta", "center"),
+      vow("ri", "down"),
+    ],
   },
   {
     id: "seb",
     title: "सेब",
     note: "Space ends the word on a bare ब (no halant).",
-    steps: [cons("स", "sha", "left"), vow("ए"), cons("ब", "pa", "left"), spaceStep],
+    steps: [cons("स", "sha", "up"), vow("ri", "down"), cons("ब", "pa", "up"), spaceStep],
   },
   {
     id: "hindi",
     title: "हिन्दी",
     note: "Matra ि, then arrow on न to make the न्द conjunct.",
-    steps: [cons("ह", "ya", "down"), vow("इ"), cons("न", "ta", "down"), arrowStep, cons("द", "ta", "left"), vow("ई")],
+    steps: [cons("ह", "ya", "down"), vow("aa", "left"), cons("न", "ta", "down"), arrowStep, cons("द", "ta", "up"), vow("aa", "up")],
   },
 ];
 
 // ---------- Keyboard ----------
+
+type Cell = { text: string; disabled: boolean };
 
 function Keyboard({
   state,
@@ -185,10 +199,8 @@ function Keyboard({
   const [flick, setFlick] = useState<{ keyId: string; dir: Dir } | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
 
-  const flashKey = flash.split(":")[0];
-  const flashDir = flash.split(":")[1] as Dir | undefined;
-  const shownFlick =
-    flick ?? (flashDir && CONSONANT_KEYS.some((k) => k.id === flashKey) ? { keyId: flashKey, dir: flashDir } : null);
+  const [flashKey, flashDir] = flash.split(":") as [string, Dir | undefined];
+  const shownFlick = flick ?? (flashDir ? { keyId: flashKey, dir: flashDir } : null);
 
   const keyBase = {
     border: `1px solid ${theme.stroke.tertiary}`,
@@ -214,7 +226,7 @@ function Keyboard({
     return dy > 0 ? "down" : "up";
   };
 
-  const flickHandlers = (key: ConsonantKey) => ({
+  const flickHandlers = (keyId: string, onCommit: (index: number) => void) => ({
     onPointerDown: (e: { clientX: number; clientY: number; pointerId: number; currentTarget: Element; preventDefault: () => void }) => {
       if (disabled) return;
       e.preventDefault();
@@ -222,7 +234,7 @@ function Keyboard({
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {}
       start.current = { x: e.clientX, y: e.clientY };
-      setFlick({ keyId: key.id, dir: "center" });
+      setFlick({ keyId, dir: "center" });
     },
     onPointerMove: (e: { clientX: number; clientY: number }) => {
       if (!start.current) return;
@@ -232,9 +244,9 @@ function Keyboard({
     onPointerUp: () => {
       if (!start.current || !flick) return;
       start.current = null;
-      const letter = key.flicks![DIRS.indexOf(flick.dir)];
+      const index = DIRS.indexOf(flick.dir);
       setFlick(null);
-      onAction(key.type === "punct" ? { type: "punct", mark: letter } : { type: "consonant", letter });
+      onCommit(index);
     },
     onPointerCancel: () => {
       start.current = null;
@@ -242,37 +254,38 @@ function Keyboard({
     },
   });
 
-  const flickPopup = (key: ConsonantKey, dir: Dir) => {
-    const pos: Record<Dir, { left: string; top: string }> = {
-      center: { left: "0%", top: "0%" },
-      up: { left: "0%", top: "-100%" },
-      down: { left: "0%", top: "100%" },
-      left: { left: "-100%", top: "0%" },
-      right: { left: "100%", top: "0%" },
+  const flickPopup = (cells: Cell[], dir: Dir, cellSize: number) => {
+    const pos: Record<Dir, { dx: number; dy: number }> = {
+      center: { dx: 0, dy: 0 },
+      left: { dx: -1, dy: 0 },
+      up: { dx: 0, dy: -1 },
+      right: { dx: 1, dy: 0 },
+      down: { dx: 0, dy: 1 },
     };
     return DIRS.map((d, i) => (
       <div
         key={d}
         style={{
           position: "absolute",
-          width: "100%",
-          height: "100%",
-          ...pos[d],
+          width: cellSize,
+          height: cellSize,
+          left: `calc(50% - ${cellSize / 2}px + ${pos[d].dx * cellSize}px)`,
+          top: `calc(50% - ${cellSize / 2}px + ${pos[d].dy * cellSize}px)`,
           zIndex: 5,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: 600,
           borderRadius: 6,
           pointerEvents: "none",
           background: theme.bg.elevated,
-          color: theme.text.primary,
+          color: cells[i].disabled ? theme.text.quaternary : theme.text.primary,
           border: `1px solid ${theme.stroke.primary}`,
-          ...(d === dir ? active : {}),
+          ...(d === dir && !cells[i].disabled ? active : {}),
         }}
       >
-        {key.flicks![i]}
+        {cells[i].text}
       </div>
     ));
   };
@@ -309,22 +322,23 @@ function Keyboard({
       </div>
 
       {inVowels ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gridTemplateRows: "repeat(4, 1fr)", gap: 4 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gridTemplateRows: "repeat(2, 1fr)", gap: 5 }}>
           {VOWEL_KEYS.map((k) => {
-            const off = k.kind === "nuqta" && (!isMatra || Array.from(state.pending).length !== 1);
-            const isFlash = flash === `v:${k.label}`;
+            const showing = shownFlick && shownFlick.keyId === k.id;
+            const cells = k.options.map((o) => ({ text: previewFor(state, o) || o.label, disabled: optionBlocked(state, o) }));
             return (
               <div
-                key={k.label}
-                style={{ ...keyBase, fontSize: 15, opacity: off ? 0.35 : 1, ...(isFlash ? active : {}) }}
-                onClick={() => !disabled && !off && onAction({ type: "vowel", key: k })}
+                key={k.id}
+                style={{ ...keyBase, fontSize: 26, fontWeight: 600, zIndex: showing ? 4 : 1, ...(showing ? pressed : {}) }}
+                {...flickHandlers(k.id, (i) => onAction({ type: "vowel", option: k.options[i] }))}
               >
-                <span>{k.label}</span>
+                <span>{k.options[0].label}</span>
                 {isMatra && (
-                  <span style={{ fontSize: 10, lineHeight: "10px", color: isFlash ? theme.text.onAccent : theme.accent.primary }}>
-                    {previewFor(state, k)}
+                  <span style={{ fontSize: 12, fontWeight: 400, lineHeight: "12px", color: theme.accent.primary }}>
+                    {previewFor(state, k.options[0])}
                   </span>
                 )}
+                {showing && flickPopup(cells, shownFlick!.dir, 52)}
               </div>
             );
           })}
@@ -341,14 +355,17 @@ function Keyboard({
                 </div>
               );
             }
+            const cells = k.flicks!.map((text) => ({ text, disabled: false }));
             return (
               <div
                 key={k.id}
                 style={{ ...keyBase, fontSize: k.type === "punct" ? 16 : 22, fontWeight: 600, zIndex: showing ? 4 : 1, ...(showing ? pressed : {}) }}
-                {...flickHandlers(k)}
+                {...flickHandlers(k.id, (i) =>
+                  onAction(k.type === "punct" ? { type: "punct", mark: k.flicks![i] } : { type: "consonant", letter: k.flicks![i] })
+                )}
               >
                 {label}
-                {showing && flickPopup(k, shownFlick!.dir)}
+                {showing && flickPopup(cells, shownFlick!.dir, 52)}
               </div>
             );
           })}
@@ -373,9 +390,9 @@ function Keyboard({
 // ---------- Page ----------
 
 const MODE_HINT: Record<Layer, string> = {
-  consonants: "Tap or flick a consonant. अ opens standalone vowels.",
-  matra: "Pick a vowel. अ = \"a\", arrow = halant, space = end word.",
-  independent: "Pick a standalone vowel. Arrow cancels.",
+  consonants: "Tap or swipe a consonant. अ opens standalone vowels.",
+  matra: "Swipe a vowel. Tap अ = \"a\", arrow = halant, space = end word.",
+  independent: "Swipe a standalone vowel. Arrow cancels.",
 };
 
 export default function HindiFlickKeyboard() {
@@ -424,7 +441,7 @@ export default function HindiFlickKeyboard() {
       setState((s) => reduce(s, step.action));
       setFlash("");
       setPlaying({ id: playing.id, index: playing.index + 1 });
-    }, 650);
+    }, 750);
     return () => clearTimeout(t);
   }, [playing]);
 
@@ -435,7 +452,7 @@ export default function HindiFlickKeyboard() {
       <Stack gap={6}>
         <H1>Hindi flick keyboard</H1>
         <Text tone="secondary">
-          Devanagari for mobile, typed one syllable at a time: flick a consonant, then tap its vowel. The inherent "a" is never added
+          Devanagari for mobile, typed one syllable at a time: swipe a consonant, then swipe its vowel. The inherent "a" is never added
           automatically.
         </Text>
       </Stack>
@@ -487,7 +504,7 @@ export default function HindiFlickKeyboard() {
               ))}
             </Row>
             <Text size="small" tone="tertiary">
-              {activeExample ? activeExample.note : "Each example types itself, one key every 0.65 s."}
+              {activeExample ? activeExample.note : "Each example types itself, one key every 0.75 s."}
             </Text>
           </Stack>
         </Stack>
@@ -497,12 +514,13 @@ export default function HindiFlickKeyboard() {
           <Table
             headers={["Key", "With a consonant pending", "With nothing pending"]}
             rows={[
-              ["Vowel (आ, ए, …)", "Adds its matra: क + ए = के", "Inserts the standalone vowel (after अ key)"],
-              ["अ on vowel screen", "Bare consonant, the \"a\" sound: न", "Inserts अ"],
+              ["Vowel swipe (आ, ए, …)", "Adds its matra: क + ए = के", "Inserts the standalone vowel (after अ key)"],
+              ["Tap अ on vowel screen", "Bare consonant, the \"a\" sound: न", "Inserts अ"],
+              ["Swipe अ up / right / down", "Anusvara, candrabindu, visarga: कं कँ कः", "Appends the sign"],
+              ["Swipe अ left (nuqta)", "Adds the dot and stays on vowels: ज़ा", "Disabled"],
               ["Arrow", "Adds halant so the next consonant joins: स्", "Cancels standalone-vowel mode"],
               ["Space", "Bare consonant, then a space: सेब", "Inserts a space"],
               ["Backspace", "Drops the pending consonant", "Deletes one character (matra first)"],
-              ["Nuqta ़", "Adds the dot and stays on vowels: ज़ा", "Disabled"],
             ]}
           />
           <Callout tone="info" title="Why skipping gives न्म्स्ते">
@@ -515,27 +533,25 @@ export default function HindiFlickKeyboard() {
 
       <Grid columns="minmax(0, 1.2fr) minmax(0, 1fr)" gap={28} align="start">
         <Stack gap={10}>
-          <H2>Consonant flick map</H2>
+          <H2>Consonant swipe map</H2>
           <Text size="small" tone="secondary">
-            Tap a key for the center letter, or press and slide about 18 px in a direction.
+            Alphabet order: tap for the center letter, then left, up, right, down. A swipe is about 18 px.
           </Text>
           <Table
-            headers={["Key", "Tap", "Up", "Left", "Right", "Down"]}
+            headers={["Key", "Tap", "Left", "Up", "Right", "Down"]}
             columnAlign={["left", "center", "center", "center", "center", "center"]}
             rows={CONSONANT_KEYS.filter((k) => k.flicks).map((k) => [k.label ?? k.flicks![0], ...k.flicks!])}
           />
         </Stack>
         <Stack gap={10}>
-          <H2>Vowel screen</H2>
+          <H2>Vowel swipe map</H2>
           <Text size="small" tone="secondary">
-            Key label, and the matra it adds to a pending consonant (shown with क).
+            Same order as consonants. The अ key carries the signs instead of vowels.
           </Text>
           <Table
-            headers={["Vowel", "Matra", "With क"]}
-            columnAlign={["center", "center", "center"]}
-            rows={VOWEL_KEYS.filter((k) => k.kind === "vowel").map((k) => [k.label, k.matra ? "\u25CC" + k.matra : "none", "क" + k.matra])}
-            stickyHeader
-            style={{ maxHeight: 330, overflowY: "auto" }}
+            headers={["Key", "Tap", "Left", "Up", "Right", "Down"]}
+            columnAlign={["left", "center", "center", "center", "center", "center"]}
+            rows={VOWEL_KEYS.map((k) => [k.options[0].label, ...k.options.map((o) => o.label)])}
           />
         </Stack>
       </Grid>

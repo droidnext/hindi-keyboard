@@ -3,7 +3,9 @@ const test = require("node:test");
 const E = require("../js/engine.js");
 const { VOWEL_KEYS } = require("../js/layout.js");
 
-const V = Object.fromEntries(VOWEL_KEYS.map((k) => [k.kind === "vowel" ? k.label : k.sign, k]));
+const V = Object.fromEntries(
+  VOWEL_KEYS.flatMap((k) => k.options).map((o) => [o.kind === "vowel" ? o.label : o.sign, o])
+);
 
 function run(steps) {
   let s = E.createState();
@@ -77,6 +79,17 @@ test("undo restores previous state", () => {
   assert.equal(s.text, "");
   assert.equal(s.pending, "क");
   assert.equal(s.layer, E.LAYER.MATRA);
+});
+
+test("vowel keys follow center, left, up, right, down", () => {
+  const order = (id) => VOWEL_KEYS.find((k) => k.id === id).options.map((o) => o.label);
+  assert.deepEqual(order("aa"), ["आ", "इ", "ई", "उ", "ऊ"]);
+  assert.deepEqual(order("ri"), ["ऋ", "ॠ", "ऌ", "ॡ", "ए"]);
+  assert.deepEqual(order("ai"), ["ऐ", "ओ", "औ", "ऍ", "ऑ"]);
+  assert.deepEqual(
+    VOWEL_KEYS.find((k) => k.id === "a").options.map((o) => o.kind === "vowel" ? o.label : o.sign),
+    ["अ", "\u093C", "ं", "ँ", "ः"]
+  );
 });
 
 test("nuqta is ignored on conjuncts and repeats", () => {
