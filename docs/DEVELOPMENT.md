@@ -25,8 +25,8 @@ flowchart LR
 ### `js/layout.js`: data only
 
 - `DIRECTIONS`: the swipe order shared by every key: **center, left, up, right, down** (alphabet order, clockwise from left).
-- `CONSONANT_KEYS`: the 9 keys of the consonant screen, in grid order. Consonant and punctuation keys have a `flicks` array in `DIRECTIONS` order.
-- `VOWEL_KEYS`: the 4 swipe keys of the vowel screen, in grid order. Each has an `options` array of 5 choices in `DIRECTIONS` order. Each choice has a `kind`:
+- `PAGE_KEYS`: the keys of the Hindi, Latin and numbers pages. A key's `span` is 4 (one of three columns) or 3 (one of four). Swipe keys have a `flicks` array in `DIRECTIONS` order.
+- `VOWEL_KEYS`: the four vowel keys. Each has an `options` array of 5 choices in `DIRECTIONS` order. Each choice has a `kind`:
   - `vowel`: has a `label` (the standalone letter) and a `matra` (the sign added to a consonant; empty for अ).
   - `sign`: anusvara, candrabindu or visarga, with the character in `sign`.
   - `nuqta`: the nuqta (the अ key's left swipe).
@@ -36,38 +36,40 @@ flowchart LR
 
 Pure functions with no DOM access. Each takes the current state and returns a new one; if nothing changes, the same object is returned.
 
-The state is `{ text, pending, layer, history }`:
+The state is `{ text, pending, page, caps, history }`:
 
 | Field | Meaning |
 |-------|---------|
 | `text` | Committed text |
 | `pending` | The consonant picked but not committed yet (shown underlined) |
-| `layer` | `consonants`, `vowels-matra` or `vowels-independent` |
+| `page` | `hindi`, `latin` or `numbers` |
+| `caps` | Latin case, toggled by the a/A key |
 | `history` | Earlier states, used by `undo` |
 
 | Function | What it does |
 |----------|--------------|
-| `createState()` | Empty state on the consonant screen |
-| `consonant(state, letter)` | Sets the pending consonant and opens the vowel screen |
-| `openVowels(state)` | Opens the vowel screen for standalone vowels (the अ key) |
-| `punct(state, mark)` | Inserts punctuation |
-| `vowel(state, option)` | Applies one vowel-screen choice (matra, sign or nuqta) |
-| `arrow(state)` | Adds a halant to the pending consonant, or cancels standalone-vowel mode |
+| `createState()` | Empty state on the Hindi page |
+| `consonant(state, letter)` | Sets the pending consonant. A consonant already pending is joined with a halant first |
+| `vowel(state, option)` | Applies a matra to the pending consonant, or inserts a standalone vowel |
+| `arrow(state)` | Adds a halant to the pending consonant |
 | `space(state)` | Commits the bare pending consonant, then a space |
+| `insert(state, ch)` | Inserts a Latin letter or digit. A pending consonant is committed bare first |
+| `page(state, name)` / `cycle(state)` | Changes page, keeping the pending consonant |
+| `shift(state)` | Toggles Latin case |
 | `backspace(state)` | Drops the pending consonant, or deletes one character |
 | `undo(state)` | Goes back one step |
 
 ### `js/keyboard.js`: UI
 
-- Rebuilds the center grid whenever the screen changes between consonants and vowels.
+- Rebuilds the center grid when the page changes. The grid is 12 columns: keys span 4 or 3 of them.
 - Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. The gesture is followed on the window, not the key: the popup is drawn over the surrounding keys and lets events through, so a release on the key underneath would otherwise type that key. The highlighted option is whichever popup cell is nearest the pointer, and the click that follows the release is swallowed.
-- The vowel screen shows only vowel and sign labels, never the pending consonant. Choices that can't be used (nuqta on a conjunct, or in standalone-vowel mode) are greyed out.
+- Vowel popups show only vowel and sign labels, never the pending consonant. Nuqta is greyed out unless a single consonant is pending.
 - Popup cells are 90% of the key's shorter side, and `showFlick` shifts the popup to stay inside the screen (`POPUP_MARGIN` from each edge).
 
 ## Common changes
 
 - **Move letters between swipe directions:** edit the `flicks` arrays (consonants) or `options` arrays (vowels) in `js/layout.js`. Keep the order center, left, up, right, down.
-- **Change the vowel keys:** edit `VOWEL_KEYS`. The grid is 2 by 2, so keep 4 keys of 5 options each, or change `.center.vowels` in `css/styles.css`.
+- **Change a page's keys:** edit `PAGE_KEYS` in `js/layout.js`. Keep each page to 14 keys, with the spans adding up to 12 per row.
 - **Change what a key does:** edit the matching function in `js/engine.js`, then add or update a test.
 - **Change how a swipe chooses a letter:** `cellAt` in `js/keyboard.js` picks the popup cell nearest the pointer.
 

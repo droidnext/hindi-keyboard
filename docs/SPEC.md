@@ -1,6 +1,8 @@
 # Hindi Devanagari Flick Keyboard — Specification
 
-Status: Draft v2 · Prototype: plain HTML + CSS + JavaScript (`index.html`)
+Status: Draft v3 · Prototype: plain HTML + CSS + JavaScript (`index.html`)
+
+The current layout is idea 2: consonants and vowels share one page, and the globe cycles to a Latin page and a numbers page. The separate vowel page described below is the earlier design.
 
 ## 1. Summary
 

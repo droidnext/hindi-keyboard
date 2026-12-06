@@ -2,8 +2,8 @@
 
 A mobile keyboard prototype for typing Hindi in Devanagari, one syllable at a time. You flick a consonant, as on a Japanese phone keyboard, and then tap its vowel.
 
-- **Consonant screen:** 9 keys. Seven consonant keys, an **अ** key for standalone vowels, and a punctuation key.
-- **Vowel screen:** 4 swipe keys (अ, आ, ऋ, ऐ). It opens as soon as you pick a consonant, and choosing a vowel adds its matra (क + ए = के).
+- **Hindi page:** the consonants and the four vowel keys (अ, आ, ऋ, ऐ) are on the same page. Picking a consonant leaves it underlined. You swipe its vowel without the keyboard changing.
+- **Latin and numbers:** the globe (or the HI button) cycles Hindi → Latin → numbers. Latin letters are grouped like a phone keypad and swiped the same way. `a/A` switches case.
 
 Every swipe key holds its letters in alphabet order: **tap** for the first, then swipe **left, up, right, down**. For example, क gives क ख ग घ ङ, and आ gives आ इ ई उ ऊ. The vowel screen's अ key is the exception: tap it for the "a" sound, and swipe it for the signs (nuqta left, anusvara up, candrabindu right, visarga down).
 
@@ -26,7 +26,7 @@ python3 -m http.server 8765
 |--------|---------|
 | A consonant with a vowel sign (के) | Pick the consonant, then swipe to the vowel (ए is ऋ swiped down) |
 | The "a" sound (न) | Pick the consonant, then tap **अ** |
-| A consonant joined to the next one (स्) | Pick the consonant, then tap the **arrow** (top left) |
+| A consonant joined to the next one (स्) | Pick the consonant, then the next consonant, or tap the **arrow** |
 | The end of a word on a bare consonant (सेब) | Pick the consonant, then tap **space** |
 | A standalone vowel (ई) | Tap **अ** on the consonant screen, then swipe to the vowel |
 

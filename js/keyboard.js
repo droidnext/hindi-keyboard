@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { CONSONANT_KEYS, DIRECTIONS, VOWEL_KEYS } = window.HKLayout;
+  const { DIRECTIONS, PAGE_KEYS, vowelById } = window.HKLayout;
   const E = window.HKEngine;
 
   const POPUP_MARGIN = 4;
@@ -15,13 +15,16 @@
     flick: document.getElementById("flick"),
     arrow: document.getElementById("arrow"),
     undo: document.getElementById("undo"),
+    page: document.getElementById("page"),
+    globe: document.getElementById("globe"),
     backspace: document.getElementById("backspace"),
     space: document.getElementById("space"),
     clear: document.getElementById("clear"),
+    corner: document.querySelector(".corner"),
   };
 
   let state = E.createState();
-  let renderedLayer = null;
+  let renderedPage = null;
 
   function dispatch(fn, ...args) {
     state = fn(state, ...args);
@@ -33,13 +36,21 @@
   function render() {
     renderOutput();
     renderMode();
-    if (renderedLayer !== state.layer) {
-      renderedLayer = state.layer;
-      if (state.layer === E.LAYER.CONSONANTS) renderConsonants();
-      else renderVowels();
+    if (renderedPage !== state.page) {
+      renderedPage = state.page;
+      renderPage();
     }
-    els.arrow.classList.toggle("highlight", state.layer !== E.LAYER.CONSONANTS);
+    els.arrow.classList.toggle("highlight", state.pending !== "");
     els.undo.disabled = state.history.length === 0;
+    const nextPage = { hindi: "ABC", latin: "123", numbers: "HI" }[state.page];
+    els.page.textContent = nextPage;
+    els.page.title = "Switch to " + nextPage;
+    els.corner.textContent = { hindi: "HI", latin: "ABC", numbers: "123" }[state.page];
+    const shift = document.querySelector('#center [data-key="shift"]');
+    if (shift) {
+      shift.classList.toggle("highlight", state.caps);
+      shift.textContent = state.caps ? "A" : "a";
+    }
   }
 
   function renderOutput() {
@@ -57,63 +68,65 @@
   }
 
   function renderMode() {
-    const messages = {
-      [E.LAYER.CONSONANTS]: "Tap or flick a consonant · अ for standalone vowels",
-      [E.LAYER.MATRA]: "Swipe a vowel · tap अ = “a” · → = halant (्) · space = end word",
-      [E.LAYER.INDEPENDENT]: "Swipe a standalone vowel · → to cancel",
-    };
-    els.mode.textContent = messages[state.layer];
+    const page = { hindi: "Hindi", latin: "Latin", numbers: "Numbers" }[state.page];
+    const pending = state.pending ? ` · vowel for “${state.pending}”, or → to join` : "";
+    els.mode.textContent = page + pending;
   }
 
-  function renderConsonants() {
-    els.center.className = "center consonants";
+  function cased(letter) {
+    return state.caps ? letter.toUpperCase() : letter.toLowerCase();
+  }
+
+  function renderPage() {
+    els.center.className = "center page";
     els.center.replaceChildren(
-      ...CONSONANT_KEYS.map((key) => {
+      ...PAGE_KEYS[state.page].map((key) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "key";
-        if (key.type === "punct") btn.classList.add("punct");
-        btn.textContent = key.label || key.flicks[0];
-        if (key.type === "vowels") {
-          btn.addEventListener("click", () => dispatch(E.openVowels));
-        } else {
-          attachFlick(
-            btn,
-            () => key.flicks.map((text) => ({ text, disabled: false })),
-            (i) => {
-              if (key.type === "punct") dispatch(E.punct, key.flicks[i]);
-              else dispatch(E.consonant, key.flicks[i]);
-            }
-          );
-        }
+        btn.className = "key span-" + key.span;
+        btn.dataset.key = key.id;
+        if (key.type === "punct" || key.type === "latin" || key.type === "page") btn.classList.add("compact");
+        btn.textContent = key.type === "shift" ? (state.caps ? "A" : "a") : key.label;
+        wire(btn, key);
         return btn;
       })
     );
   }
 
-  function renderVowels() {
-    els.center.className = "center vowels";
-    els.center.replaceChildren(
-      ...VOWEL_KEYS.map((key) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "key";
-        btn.textContent = key.options[0].label;
-        attachFlick(
-          btn,
-          () => key.options.map((o) => ({ text: o.label, disabled: optionBlocked(o) })),
-          (i) => dispatch(E.vowel, key.options[i])
-        );
-        return btn;
-      })
+  function wire(btn, key) {
+    if (key.type === "noop") return;
+    if (key.type === "page") {
+      btn.addEventListener("click", () => dispatch(E.page, key.page));
+      return;
+    }
+    if (key.type === "shift") {
+      btn.addEventListener("click", () => dispatch(E.shift));
+      return;
+    }
+    if (key.type === "vowel") {
+      const vowelKey = vowelById[key.vowel];
+      attachFlick(
+        btn,
+        () => vowelKey.options.map((o) => ({ text: o.label, disabled: optionBlocked(o) })),
+        (i) => dispatch(E.vowel, vowelKey.options[i])
+      );
+      return;
+    }
+    const textAt = (i) => (key.type === "latin" ? cased(key.flicks[i]) : key.flicks[i]);
+    attachFlick(
+      btn,
+      () => key.flicks.map((text, i) => ({ text: textAt(i), disabled: false })),
+      (i) => {
+        const text = textAt(i);
+        if (key.type === "punct") dispatch(E.punct, text);
+        else if (key.type === "consonant") dispatch(E.consonant, text);
+        else dispatch(E.insert, text);
+      }
     );
   }
 
   function optionBlocked(option) {
-    return (
-      option.kind === "nuqta" &&
-      (state.layer === E.LAYER.INDEPENDENT || Array.from(state.pending).length !== 1)
-    );
+    return option.kind === "nuqta" && Array.from(state.pending).length !== 1;
   }
 
   // ---------- Flick gesture ----------
@@ -268,6 +281,8 @@
 
   els.arrow.addEventListener("click", () => dispatch(E.arrow));
   els.undo.addEventListener("click", () => dispatch(E.undo));
+  els.page.addEventListener("click", () => dispatch(E.cycle));
+  els.globe.addEventListener("click", () => dispatch(E.cycle));
   els.backspace.addEventListener("click", () => dispatch(E.backspace));
   els.space.addEventListener("click", () => dispatch(E.space));
   els.clear.addEventListener("click", () => {

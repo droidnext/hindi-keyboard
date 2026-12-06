@@ -116,7 +116,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 3.4fr 1fr;
   gap: 6px;
-  height: 230px;
+  height: 260px;
 }
 
 .side {
@@ -134,9 +134,24 @@ body {
   gap: 6px;
 }
 
-.center.consonants {
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+.center.page {
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.key.span-4 {
+  grid-column: span 4;
+  font-size: 22px;
+}
+
+.key.span-3 {
+  grid-column: span 3;
+  font-size: 18px;
+}
+
+.key.compact {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .center.vowels {

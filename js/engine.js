@@ -3,20 +3,14 @@
 
   const layout =
     typeof module !== "undefined" && module.exports ? require("./layout.js") : root.HKLayout;
-  const { HALANT, NUQTA } = layout;
-
-  const LAYER = {
-    CONSONANTS: "consonants",
-    MATRA: "vowels-matra",
-    INDEPENDENT: "vowels-independent",
-  };
+  const { HALANT, NUQTA, PAGES } = layout;
 
   function createState() {
-    return { text: "", pending: "", layer: LAYER.CONSONANTS, history: [] };
+    return { text: "", pending: "", page: "hindi", caps: false, history: [] };
   }
 
   function snapshot(state) {
-    return { text: state.text, pending: state.pending, layer: state.layer };
+    return { text: state.text, pending: state.pending, page: state.page, caps: state.caps };
   }
 
   function next(state, changes) {
@@ -24,30 +18,19 @@
     if (
       updated.text === state.text &&
       updated.pending === state.pending &&
-      updated.layer === state.layer
+      updated.page === state.page &&
+      updated.caps === state.caps
     ) {
       return state;
     }
     return { ...updated, history: [...state.history, snapshot(state)] };
   }
 
-  function commit(state, appended) {
-    return next(state, { text: state.text + appended, pending: "", layer: LAYER.CONSONANTS });
-  }
-
+  // One keypress, one undo step. A pending consonant is joined with a halant
+  // when another consonant follows, so a conjunct does not need the arrow.
   function consonant(state, letter) {
-    if (state.layer !== LAYER.CONSONANTS) return state;
-    return next(state, { pending: letter, layer: LAYER.MATRA });
-  }
-
-  function openVowels(state) {
-    if (state.layer !== LAYER.CONSONANTS) return state;
-    return next(state, { layer: LAYER.INDEPENDENT });
-  }
-
-  function punct(state, mark) {
-    if (state.layer !== LAYER.CONSONANTS) return state;
-    return commit(state, mark);
+    const text = state.pending ? state.text + state.pending + HALANT : state.text;
+    return next(state, { text, pending: letter });
   }
 
   function canTakeNuqta(pending) {
@@ -55,36 +38,39 @@
   }
 
   function vowel(state, key) {
-    if (state.layer === LAYER.MATRA) {
+    if (state.pending) {
       if (key.kind === "nuqta") {
         if (!canTakeNuqta(state.pending)) return state;
         return next(state, { pending: state.pending + NUQTA });
       }
-      if (key.kind === "sign") return commit(state, state.pending + key.sign);
-      return commit(state, state.pending + key.matra);
+      const ending = key.kind === "sign" ? key.sign : key.matra;
+      return next(state, { text: state.text + state.pending + ending, pending: "" });
     }
-    if (state.layer === LAYER.INDEPENDENT) {
-      if (key.kind === "nuqta") return state;
-      if (key.kind === "sign") return commit(state, key.sign);
-      return commit(state, key.label);
-    }
-    return state;
+    if (key.kind === "nuqta") return state;
+    return next(state, { text: state.text + (key.kind === "sign" ? key.sign : key.label) });
+  }
+
+  function punct(state, mark) {
+    return next(state, { text: state.text + state.pending + mark, pending: "" });
   }
 
   function arrow(state) {
-    if (state.layer === LAYER.MATRA) return commit(state, state.pending + HALANT);
-    if (state.layer === LAYER.INDEPENDENT) return next(state, { layer: LAYER.CONSONANTS });
-    return state;
+    if (!state.pending) return state;
+    return next(state, { text: state.text + state.pending + HALANT, pending: "" });
   }
 
   function space(state) {
-    return commit(state, state.pending + " ");
+    return next(state, { text: state.text + state.pending + " ", pending: "" });
+  }
+
+  // Latin letters and digits. A pending consonant is kept as a bare letter
+  // first, so leaving a syllable to type "a" or "1" does not drop it.
+  function insert(state, ch) {
+    return next(state, { text: state.text + state.pending + ch, pending: "" });
   }
 
   function backspace(state) {
-    if (state.pending || state.layer !== LAYER.CONSONANTS) {
-      return next(state, { pending: "", layer: LAYER.CONSONANTS });
-    }
+    if (state.pending) return next(state, { pending: "" });
     const chars = Array.from(state.text);
     chars.pop();
     return next(state, { text: chars.join("") });
@@ -96,17 +82,32 @@
     return { ...state.history[state.history.length - 1], history };
   }
 
+  function page(state, name) {
+    if (!PAGES.includes(name) || state.page === name) return state;
+    return next(state, { page: name });
+  }
+
+  function cycle(state) {
+    return page(state, PAGES[(PAGES.indexOf(state.page) + 1) % PAGES.length]);
+  }
+
+  function shift(state) {
+    return next(state, { caps: !state.caps });
+  }
+
   const engine = {
-    LAYER,
     createState,
     consonant,
-    openVowels,
-    punct,
     vowel,
+    punct,
     arrow,
     space,
+    insert,
     backspace,
     undo,
+    page,
+    cycle,
+    shift,
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = engine;
