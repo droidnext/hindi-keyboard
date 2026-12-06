@@ -25,7 +25,7 @@ flowchart LR
 ### `js/layout.js`: data only
 
 - `DIRECTIONS`: the swipe order shared by every key: **center, left, up, right, down** (alphabet order, clockwise from left).
-- `PAGE_KEYS`: the keys of the Hindi, Latin and numbers pages. A key's `span` is 4 (one of three columns) or 3 (one of four). Swipe keys have a `flicks` array in `DIRECTIONS` order.
+- `PAGE_KEYS`: the twelve letter keys of the Hindi, Latin and numbers pages, three per row. The grey column (arrow, undo, page switch, emoji) and the right column (backspace, enter, space) are fixed in `index.html`. Swipe keys have a `flicks` array in `DIRECTIONS` order.
 - `VOWEL_KEYS`: the four vowel keys. Each has an `options` array of 5 choices in `DIRECTIONS` order. Each choice has a `kind`:
   - `vowel`: has a `label` (the standalone letter) and a `matra` (the sign added to a consonant; empty for अ).
   - `sign`: anusvara, candrabindu or visarga, with the character in `sign`.
@@ -62,7 +62,7 @@ The state is `{ text, pending, page, caps, history }`:
 
 ### `js/keyboard.js`: UI
 
-- Rebuilds the center grid when the page changes. The grid is 12 columns: keys span 4 or 3 of them.
+- Rebuilds the twelve letter keys when the page changes. They fill the middle three columns of the five-by-four board.
 - Consonant and vowel keys share one swipe handler, `attachFlick(button, getCells, onCommit)`. The gesture is followed on the window, not the key: the popup is drawn over the surrounding keys and lets events through, so a release on the key underneath would otherwise type that key. The highlighted option is whichever popup cell is nearest the pointer, and the click that follows the release is swallowed.
 - Vowel popups show only vowel and sign labels, never the pending consonant. Nuqta is greyed out unless a single consonant is pending.
 - Popup cells are 90% of the key's shorter side, and `showFlick` shifts the popup to stay inside the screen (`POPUP_MARGIN` from each edge).
@@ -70,7 +70,7 @@ The state is `{ text, pending, page, caps, history }`:
 ## Common changes
 
 - **Move letters between swipe directions:** edit the `flicks` arrays (consonants) or `options` arrays (vowels) in `js/layout.js`. Keep the order center, left, up, right, down.
-- **Change a page's keys:** edit `PAGE_KEYS` in `js/layout.js`. Keep each page to 14 keys, with the spans adding up to 12 per row.
+- **Change a page's keys:** edit `PAGE_KEYS` in `js/layout.js`. Keep each page to 12 keys, three per row.
 - **Change what a key does:** edit the matching function in `js/engine.js`, then add or update a test.
 - **Change how a swipe chooses a letter:** `cellAt` in `js/keyboard.js` picks the popup cell nearest the pointer.
 

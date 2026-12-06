@@ -23,9 +23,7 @@
 
   const vowelById = Object.fromEntries(VOWEL_KEYS.map((k) => [k.id, k]));
 
-  // span 4 = one of three columns, span 3 = one of four.
-  const key = (id, type, label, extra) => ({ id, type, label, span: 4, ...extra });
-  const narrow = (k) => ({ ...k, span: 3 });
+  const key = (id, type, label, extra) => ({ id, type, label, ...extra });
 
   const consonant = (id, flicks) => key(id, "consonant", flicks[0], { flicks });
 
@@ -46,14 +44,12 @@
     consonant("ta", ["त", "थ", "द", "ध", "न"]),
     consonant("pa", ["प", "फ", "ब", "भ", "म"]),
     consonant("ya", ["य", "र", "ल", "व", "ह"]),
-    narrow(key("to-latin", "page", "ABC", { page: "latin" })),
-    narrow(key("a", "vowel", "अ", { vowel: "a" })),
-    narrow(consonant("sha", ["श", "ष", "स", "क्ष", "ज्ञ"])),
-    narrow(key("aa", "vowel", "आ", { vowel: "aa" })),
-    narrow(key("emoji", "noop", "☺")),
-    narrow(key("ri", "vowel", "ऋ", { vowel: "ri" })),
-    narrow(key("punct", "punct", "?!।,", { flicks: ["।", "?", "!", ",", "."] })),
-    narrow(key("ai", "vowel", "ऐ", { vowel: "ai" })),
+    key("a", "vowel", "अ", { vowel: "a" }),
+    consonant("sha", ["श", "ष", "स", "क्ष", "ज्ञ"]),
+    key("aa", "vowel", "आ", { vowel: "aa" }),
+    key("ri", "vowel", "ऋ", { vowel: "ri" }),
+    key("punct", "punct", "?!।,", { flicks: ["।", "?", "!", ",", "."] }),
+    key("ai", "vowel", "ऐ", { vowel: "ai" }),
   ];
 
   const LATIN = [
@@ -63,14 +59,12 @@
     latin("ghi", "GHI", ["G", "H", "I"]),
     latin("jkl", "JKL", ["J", "K", "L"]),
     latin("mno", "MNO", ["M", "N", "O"]),
-    narrow(key("to-numbers", "page", "123", { page: "numbers" })),
-    narrow(latin("pqrs", "PQRS", ["P", "Q", "R", "S"])),
-    narrow(latin("tuv", "TUV", ["T", "U", "V"])),
-    narrow(latin("wxyz", "WXYZ", ["W", "X", "Y", "Z"])),
-    narrow(key("emoji2", "noop", "☺")),
-    narrow(key("shift", "shift", "a/A")),
-    narrow(key("quotes", "latin", "'\"()", { flicks: ["'", '"', "(", ")", "-"] })),
-    narrow(key("punct2", "punct", "?!।,", { flicks: ["।", "?", "!", ",", "."] })),
+    latin("pqrs", "PQRS", ["P", "Q", "R", "S"]),
+    latin("tuv", "TUV", ["T", "U", "V"]),
+    latin("wxyz", "WXYZ", ["W", "X", "Y", "Z"]),
+    key("shift", "shift", "a/A"),
+    key("quotes", "latin", "'\"()", { flicks: ["'", '"', "(", ")", "-"] }),
+    key("punct2", "punct", "?!।,", { flicks: ["।", "?", "!", ",", "."] }),
   ];
 
   const NUMBERS = [
@@ -80,14 +74,12 @@
     digit("4", "४", "$"),
     digit("5", "५", "%"),
     digit("6", "६", "^"),
-    narrow(key("to-hindi", "page", "क", { page: "hindi" })),
-    narrow(digit("7", "७", "&")),
-    narrow(digit("8", "८", "*")),
-    narrow(digit("9", "९", "(")),
-    narrow(key("emoji3", "noop", "☺")),
-    narrow(key("dot", "number", ".", { flicks: [".", ",", "।", ".", "."] })),
-    narrow(digit("0", "०", ")")),
-    narrow(key("om", "number", "ॐ", { flicks: ["ॐ", "ॐ", "ॐ", "ॐ", "ॐ"] })),
+    digit("7", "७", "&"),
+    digit("8", "८", "*"),
+    digit("9", "९", "("),
+    key("dot", "number", ".", { flicks: [".", ",", "।", ".", "."] }),
+    digit("0", "०", ")"),
+    key("om", "number", "ॐ", { flicks: ["ॐ", "ॐ", "ॐ", "ॐ", "ॐ"] }),
   ];
 
   const PAGE_KEYS = { hindi: HINDI, latin: LATIN, numbers: NUMBERS };

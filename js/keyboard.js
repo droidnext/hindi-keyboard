@@ -16,8 +16,10 @@
     arrow: document.getElementById("arrow"),
     undo: document.getElementById("undo"),
     globe: document.getElementById("globe"),
+    switchKey: document.getElementById("switch"),
     backspace: document.getElementById("backspace"),
     enter: document.getElementById("enter"),
+    space: document.getElementById("space"),
     clear: document.getElementById("clear"),
     corner: document.querySelector(".corner"),
   };
@@ -41,6 +43,10 @@
     }
     els.arrow.classList.toggle("highlight", state.pending !== "");
     els.undo.disabled = state.history.length === 0;
+    const next = { hindi: ["ABC", "latin"], latin: ["123", "numbers"], numbers: ["क", "hindi"] }[state.page];
+    els.switchKey.textContent = next[0];
+    els.switchKey.dataset.page = next[1];
+    els.switchKey.title = "Switch to " + next[0];
     els.corner.textContent = { hindi: "HI", latin: "ABC", numbers: "123" }[state.page];
     const shift = document.querySelector('#center [data-key="shift"]');
     if (shift) shift.classList.toggle("highlight", state.caps);
@@ -76,7 +82,7 @@
       ...PAGE_KEYS[state.page].map((key) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "key span-" + key.span;
+        btn.className = "key";
         btn.dataset.key = key.id;
         if (key.type === "punct" || key.type === "latin" || key.type === "page") btn.classList.add("compact");
         btn.textContent = key.label;
@@ -278,8 +284,10 @@
   els.arrow.addEventListener("click", () => dispatch(E.arrow));
   els.undo.addEventListener("click", () => dispatch(E.undo));
   els.globe.addEventListener("click", () => dispatch(E.cycle));
+  els.switchKey.addEventListener("click", () => dispatch(E.page, els.switchKey.dataset.page));
   els.backspace.addEventListener("click", () => dispatch(E.backspace));
   els.enter.addEventListener("click", () => dispatch(E.enter));
+  els.space.addEventListener("click", () => dispatch(E.space));
   els.clear.addEventListener("click", () => {
     state = E.createState();
     render();
