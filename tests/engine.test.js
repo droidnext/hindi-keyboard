@@ -110,6 +110,18 @@ test("shift toggles case and cycles back to hindi", () => {
   assert.equal(s.caps, true);
 });
 
+test("shift flips the Latin letter just typed", () => {
+  let s = E.insert(E.createState(), "a");
+  s = E.shift(s);
+  assert.equal(s.text, "A");
+  assert.equal(s.caps, false);
+  s = E.shift(s);
+  assert.equal(s.text, "a");
+  s = E.insert(s, "b");
+  s = E.shift(s);
+  assert.equal(s.text, "aB");
+});
+
 test("vowel keys follow center, left, up, right, down", () => {
   const order = (id) => VOWEL_KEYS.find((k) => k.id === id).options.map((o) => o.label);
   assert.deepEqual(order("aa"), ["आ", "इ", "ई", "उ", "ऊ"]);

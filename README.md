@@ -3,7 +3,7 @@
 A mobile keyboard prototype for typing Hindi in Devanagari, one syllable at a time. You flick a consonant, as on a Japanese phone keyboard, and then tap its vowel.
 
 - **Hindi page:** the consonants and the four vowel keys (अ, आ, ऋ, ऐ) are on the same page. Picking a consonant leaves it underlined. You swipe its vowel without the keyboard changing.
-- **Latin and numbers:** the grey key under undo (ABC, 123, or क) jumps to the next page, and the globe cycles them too. Latin letters are grouped like a phone keypad and swiped the same way. `a/A` is shift.
+- **Latin and numbers:** the grey key under undo (ABC, 123, or क) jumps to the next page, and the globe cycles them too. Latin letters are grouped like a phone keypad and swiped the same way. `a/A` flips the letter you just typed, so a then a/A becomes A.
 
 Every swipe key holds its letters in alphabet order: **tap** for the first, then swipe **left, up, right, down**. For example, क gives क ख ग घ ङ, and आ gives आ इ ई उ ऊ. The vowel screen's अ key is the exception: tap it for the "a" sound, and swipe it for the signs (nuqta left, anusvara up, candrabindu right, visarga down).
 

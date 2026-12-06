@@ -96,7 +96,15 @@
     return page(state, PAGES[(PAGES.indexOf(state.page) + 1) % PAGES.length]);
   }
 
+  // Like the dakuten key: a/A changes the Latin letter just typed. With no letter
+  // there to change, it toggles case for the letters that follow.
   function shift(state) {
+    const chars = Array.from(state.text);
+    const last = chars[chars.length - 1];
+    if (last && /[A-Za-z]/.test(last)) {
+      chars[chars.length - 1] = last === last.toLowerCase() ? last.toUpperCase() : last.toLowerCase();
+      return next(state, { text: chars.join("") });
+    }
     return next(state, { caps: !state.caps });
   }
 
