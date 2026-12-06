@@ -53,6 +53,7 @@ The state is `{ text, pending, page, caps, history }`:
 | `vowel(state, option)` | Applies a matra to the pending consonant, or inserts a standalone vowel |
 | `arrow(state)` | Adds a halant to the pending consonant |
 | `space(state)` | Commits the bare pending consonant, then a space |
+| `enter(state)` | Commits the bare pending consonant, then a new line |
 | `insert(state, ch)` | Inserts a Latin letter or digit. A pending consonant is committed bare first |
 | `page(state, name)` / `cycle(state)` | Changes page, keeping the pending consonant |
 | `shift(state)` | Toggles Latin case |

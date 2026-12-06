@@ -63,6 +63,11 @@
     return next(state, { text: state.text + state.pending + " ", pending: "" });
   }
 
+  // The tall key in the layout. A pending consonant is kept bare, then a new line.
+  function enter(state) {
+    return next(state, { text: state.text + state.pending + "\n", pending: "" });
+  }
+
   // Latin letters and digits. A pending consonant is kept as a bare letter
   // first, so leaving a syllable to type "a" or "1" does not drop it.
   function insert(state, ch) {
@@ -102,6 +107,7 @@
     punct,
     arrow,
     space,
+    enter,
     insert,
     backspace,
     undo,

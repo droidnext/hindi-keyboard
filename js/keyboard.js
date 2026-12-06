@@ -15,10 +15,9 @@
     flick: document.getElementById("flick"),
     arrow: document.getElementById("arrow"),
     undo: document.getElementById("undo"),
-    page: document.getElementById("page"),
     globe: document.getElementById("globe"),
     backspace: document.getElementById("backspace"),
-    space: document.getElementById("space"),
+    enter: document.getElementById("enter"),
     clear: document.getElementById("clear"),
     corner: document.querySelector(".corner"),
   };
@@ -42,15 +41,9 @@
     }
     els.arrow.classList.toggle("highlight", state.pending !== "");
     els.undo.disabled = state.history.length === 0;
-    const nextPage = { hindi: "ABC", latin: "123", numbers: "HI" }[state.page];
-    els.page.textContent = nextPage;
-    els.page.title = "Switch to " + nextPage;
     els.corner.textContent = { hindi: "HI", latin: "ABC", numbers: "123" }[state.page];
     const shift = document.querySelector('#center [data-key="shift"]');
-    if (shift) {
-      shift.classList.toggle("highlight", state.caps);
-      shift.textContent = state.caps ? "A" : "a";
-    }
+    if (shift) shift.classList.toggle("highlight", state.caps);
   }
 
   function renderOutput() {
@@ -86,7 +79,7 @@
         btn.className = "key span-" + key.span;
         btn.dataset.key = key.id;
         if (key.type === "punct" || key.type === "latin" || key.type === "page") btn.classList.add("compact");
-        btn.textContent = key.type === "shift" ? (state.caps ? "A" : "a") : key.label;
+        btn.textContent = key.label;
         wire(btn, key);
         return btn;
       })
@@ -134,15 +127,18 @@
   function showFlick(btn, cells) {
     const keyRect = btn.getBoundingClientRect();
     const phoneRect = els.phone.getBoundingClientRect();
-    const cell = Math.min(keyRect.width, keyRect.height) * 0.9;
+    const cx = keyRect.left + keyRect.width / 2 - phoneRect.left;
+    const cy = keyRect.top + keyRect.height / 2 - phoneRect.top;
+    const room = Math.min(cx, phoneRect.width - cx, cy, phoneRect.height - cy) - POPUP_MARGIN;
+    const ideal = Math.min(keyRect.width, keyRect.height) * 0.92;
+    // Shrink before sliding, so a corner key's five choices stay centered on it.
+    const cell = Math.min(ideal, Math.max(room / 1.5, 0));
     const size = cell * 3;
     const clamp = (value, max) => Math.max(POPUP_MARGIN, Math.min(value, max - size - POPUP_MARGIN));
-    const left = keyRect.left - phoneRect.left + keyRect.width / 2 - cell * 1.5;
-    const top = keyRect.top - phoneRect.top + keyRect.height / 2 - cell * 1.5;
     els.flick.style.setProperty("--cell", `${cell}px`);
-    els.flick.style.fontSize = `${Math.round(cell * 0.4)}px`;
-    els.flick.style.left = `${clamp(left, phoneRect.width)}px`;
-    els.flick.style.top = `${clamp(top, phoneRect.height)}px`;
+    els.flick.style.fontSize = `${Math.max(13, Math.round(cell * 0.42))}px`;
+    els.flick.style.left = `${clamp(cx - cell * 1.5, phoneRect.width)}px`;
+    els.flick.style.top = `${clamp(cy - cell * 1.5, phoneRect.height)}px`;
     els.flick.replaceChildren(
       ...DIRECTIONS.map((dir, i) => {
         const div = document.createElement("div");
@@ -281,10 +277,9 @@
 
   els.arrow.addEventListener("click", () => dispatch(E.arrow));
   els.undo.addEventListener("click", () => dispatch(E.undo));
-  els.page.addEventListener("click", () => dispatch(E.cycle));
   els.globe.addEventListener("click", () => dispatch(E.cycle));
   els.backspace.addEventListener("click", () => dispatch(E.backspace));
-  els.space.addEventListener("click", () => dispatch(E.space));
+  els.enter.addEventListener("click", () => dispatch(E.enter));
   els.clear.addEventListener("click", () => {
     state = E.createState();
     render();

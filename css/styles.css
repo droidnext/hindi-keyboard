@@ -114,24 +114,24 @@ body {
 
 .board {
   display: grid;
-  grid-template-columns: 1fr 3.4fr 1fr;
-  gap: 6px;
-  height: 260px;
+  grid-template-columns: 46px minmax(0, 1fr) 54px;
+  gap: 5px;
+  height: 228px;
 }
 
 .side {
   display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .side-right .tall {
-  grid-row: span 2;
+  grid-row: span 3;
 }
 
 .center {
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 
 .center.page {
@@ -150,7 +150,7 @@ body {
 }
 
 .key.compact {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -191,12 +191,13 @@ body {
   background: #fff;
 }
 
-.key.fn.highlight {
+.key.fn.highlight,
+.key.highlight {
   background: #2f7cf6;
   color: #fff;
 }
 
-.space-label {
+.fn-label {
   font-size: 13px;
   color: #444;
 }

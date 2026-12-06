@@ -12,6 +12,7 @@ function run(steps) {
   for (const step of steps) {
     if (step === "ARROW") s = E.arrow(s);
     else if (step === "SPACE") s = E.space(s);
+    else if (step === "ENTER") s = E.enter(s);
     else if (step === "BACK") s = E.backspace(s);
     else if (step === "UNDO") s = E.undo(s);
     else if (step.startsWith("v:")) s = E.vowel(s, V[step.slice(2)]);
@@ -30,6 +31,10 @@ test("A2 skipping everything gives nmste", () => {
 
 test("A3 seb ends on a bare consonant with space", () => {
   assert.equal(run(["स", "v:ए", "ब", "SPACE"]).text, "सेब ");
+});
+
+test("enter commits a bare consonant and a new line", () => {
+  assert.equal(run(["स", "v:ए", "ब", "ENTER"]).text, "सेब\n");
 });
 
 test("A4/A5 matras", () => {
