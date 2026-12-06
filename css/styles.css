@@ -160,8 +160,14 @@ body {
   padding: 0;
 }
 
+.key.consonant.waiting {
+  background: color-mix(in srgb, #000 6%, #fff);
+}
+
 .key:active,
-.key.pressed {
+.key.pressed,
+.key.consonant.waiting:active,
+.key.consonant.waiting.pressed {
   background: #e4e6ea;
 }
 

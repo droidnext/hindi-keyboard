@@ -42,6 +42,10 @@
       renderPage();
     }
     els.arrow.classList.toggle("highlight", state.pending !== "");
+    const waiting = state.pending !== "";
+    for (const btn of els.center.querySelectorAll(".consonant")) {
+      btn.classList.toggle("waiting", waiting);
+    }
     els.undo.disabled = state.history.length === 0;
     const next = { hindi: ["ABC", "latin"], latin: ["123", "numbers"], numbers: ["क", "hindi"] }[state.page];
     els.switchKey.textContent = next[0];
@@ -84,6 +88,7 @@
         btn.type = "button";
         btn.className = "key";
         btn.dataset.key = key.id;
+        if (key.type === "consonant") btn.classList.add("consonant");
         if (key.type === "punct" || key.type === "latin" || key.type === "page") btn.classList.add("compact");
         btn.textContent = key.label;
         wire(btn, key);
