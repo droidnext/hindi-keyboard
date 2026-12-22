@@ -160,14 +160,8 @@ body {
   padding: 0;
 }
 
-.key.consonant.waiting {
-  background: color-mix(in srgb, #000 6%, #fff);
-}
-
 .key:active,
-.key.pressed,
-.key.consonant.waiting:active,
-.key.consonant.waiting.pressed {
+.key.pressed {
   background: #e4e6ea;
 }
 
@@ -320,8 +314,13 @@ body {
   cursor: pointer;
 }
 
-.lotus-side .lotus-key:first-child {
-  background: #fff;
+.lotus-key.tall {
+  grid-row: span 2;
+}
+
+.lotus-key.active {
+  background: #2f7cf6;
+  color: #fff;
 }
 
 .lotus-wheel {
@@ -357,10 +356,6 @@ body {
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
-}
-
-.lotus-label.small {
-  font-size: 11px;
 }
 
 .lotus-cell.open {

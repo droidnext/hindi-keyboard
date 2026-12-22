@@ -93,7 +93,10 @@
   function sideColumn(items) {
     const col = document.createElement("div");
     col.className = "lotus-side";
-    for (const item of items) col.append(button(item.label, "lotus-key" + (item.active ? " active" : ""), item.click, item.title));
+    for (const item of items) {
+      const key = button(item.label, "lotus-key" + (item.tall ? " tall" : "") + (item.active ? " active" : ""), item.click, item.title);
+      col.append(key);
+    }
     return col;
   }
 
@@ -117,34 +120,32 @@
   const INNER_R0 = 24;
   const INNER_R1 = 76;
 
-  // Resting, each varga is one key showing its first letter. Once the stroke
-  // lands on a key, every consonant shows, grouped around the ring as in diagram 2.
-  function drawInner(svg, expanded) {
+  // Resting, each varga is one key showing its first letter. Landing on a key
+  // opens that varga across the ring, so the other letters have room to be chosen.
+  function drawInner(svg, groupIndex) {
     const c = 130;
     for (const el of svg.querySelectorAll(".inner-part")) el.remove();
-    const groupSpan = 360 / GROUPS.length;
     const parts = [];
-    GROUPS.forEach((group, gi) => {
-      const center = gi * groupSpan;
-      if (expanded) {
-        // Keep the group's first letter under the spot the resting key occupied,
-        // and place the other letters beside it.
-        const sub = groupSpan / group.length;
-        const slotOf = [2, 1, 3, 0, 4];
-        group.forEach((letter, li) => {
-          const slot = slotOf[li];
-          const mid = center - groupSpan / 2 + sub * (slot + 0.5);
-          parts.push({ letter, a0: mid - sub / 2, a1: mid + sub / 2, mid, group: gi, small: true });
-        });
-      } else {
+    if (groupIndex >= 0) {
+      const group = GROUPS[groupIndex];
+      const span = 360 / group.length;
+      const home = groupIndex * (360 / GROUPS.length);
+      group.forEach((letter, li) => {
+        const mid = home + li * span;
+        parts.push({ letter, a0: mid - span / 2, a1: mid + span / 2, mid, group: groupIndex });
+      });
+    } else {
+      const groupSpan = 360 / GROUPS.length;
+      GROUPS.forEach((group, gi) => {
+        const center = gi * groupSpan;
         parts.push({ letter: group[0], a0: center - groupSpan / 2, a1: center + groupSpan / 2, mid: center, group: gi });
-      }
-    });
+      });
+    }
     const layer = svgEl("g", { class: "inner-part" });
     for (const part of parts) {
       const path = svgEl("path", {
         d: sectorPath(c, c, INNER_R0, INNER_R1, part.a0, part.a1),
-        class: "lotus-cell inner-part" + (part.small ? " open" : ""),
+        class: "lotus-cell inner-part" + (groupIndex >= 0 ? " open" : ""),
         "data-kind": "consonant",
         "data-text": part.letter,
         "data-group": part.group,
@@ -154,7 +155,7 @@
       const text = svgEl("text", {
         x,
         y,
-        class: "lotus-label inner-part" + (part.small ? " small" : ""),
+        class: "lotus-label inner-part",
         "data-kind": "consonant",
         "data-text": part.letter,
         "data-group": part.group,
@@ -177,7 +178,7 @@
     const outerR0 = 79;
     const outerR1 = 126;
     svg.append(svgEl("circle", { cx: c, cy: c, r: outerR1, class: "lotus-disk" }));
-    drawInner(svg, false);
+    drawInner(svg, -1);
 
     const ostep = 360 / OUTER.length;
     OUTER.forEach((item, i) => {
@@ -228,59 +229,55 @@
 
   function mark(hitInfo) {
     for (const el of root.querySelectorAll(".lotus-cell.on, .lotus-label.on")) el.classList.remove("on");
-    if (!hitInfo || !view.stroke) return;
-    for (const visit of view.stroke.visits) {
-      for (const el of root.querySelectorAll(`[data-kind="${visit.kind}"][data-text="${CSS.escape(visit.text || "")}"]`)) {
-        if (visit.kind !== "space") el.classList.add("on");
+    if (!view.stroke) return;
+    const chosen = [];
+    if (view.stroke.inner) chosen.push({ kind: "consonant", text: view.stroke.inner });
+    if (view.stroke.outer) chosen.push(view.stroke.outer);
+    for (const item of chosen) {
+      for (const el of root.querySelectorAll(`[data-kind="${item.kind}"][data-text="${CSS.escape(item.text || "")}"]`)) {
+        el.classList.add("on");
       }
     }
   }
 
   function describeStroke() {
     if (!view.stroke) return "";
-    return view.stroke.visits
-      .filter((v) => v.kind !== "space")
-      .map((v) => v.text)
-      .join(" → ");
+    return [view.stroke.inner, view.stroke.outer && view.stroke.outer.text].filter(Boolean).join(" → ");
+  }
+
+  function noteHit(hitInfo) {
+    if (!hitInfo || !view.stroke) return;
+    if (hitInfo.kind === "space") {
+      view.stroke.endedInCenter = Boolean(view.stroke.inner || view.stroke.outer);
+      return;
+    }
+    if (hitInfo.kind === "consonant") {
+      // After the stroke has reached the outer ring, the inner letter is fixed.
+      if (!view.stroke.outer) view.stroke.inner = hitInfo.text;
+      return;
+    }
+    view.stroke.outer = hitInfo;
   }
 
   function commitStroke() {
     const stroke = view.stroke;
     view.stroke = null;
     if (!stroke) return;
-    const visits = stroke.visits;
-    const letters = visits.filter((v) => v.kind !== "space");
-
-    if (letters.length === 0) {
-      if (visits.some((v) => v.kind === "space")) setState(E.space(state));
+    if (!stroke.inner && !stroke.outer) {
+      if (stroke.startedInCenter) setState(E.space(state));
       return;
     }
 
     let s = state;
-    let consonant = null;
-    const marks = [];
-    for (const v of letters) {
-      if (v.kind === "consonant") {
-        consonant = v.text;
-        marks.length = 0;
-      } else {
-        marks.push(v);
-      }
-    }
-
-    if (consonant) s = E.consonant(s, consonant);
-    else if (marks.length && marks[0].kind === "vowel") {
-      // A stroke that only reaches the outer ring types the standalone vowel.
-    }
-
-    for (const mark of marks) {
+    if (stroke.inner) s = E.consonant(s, stroke.inner);
+    const mark = stroke.outer;
+    if (mark) {
       if (mark.kind === "vowel") s = E.vowel(s, OUTER[Number(mark.index)].option);
       else if (mark.kind === "halant") s = E.halant(s);
       else if (mark.kind === "nuqta") s = E.vowel(s, { kind: "nuqta", sign: "़" });
       else if (mark.kind === "sign") s = E.vowel(s, { kind: "sign", sign: mark.text.replace("◌", "") });
     }
-
-    if (stroke.endedInCenter && letters.length) s = E.space(s);
+    if (stroke.endedInCenter && (stroke.inner || stroke.outer)) s = E.space(s);
     setState(s);
   }
 
@@ -296,15 +293,11 @@
       view.trail.push(localPoint(svg, e.clientX, e.clientY));
       const h = hit(svg, e.clientX, e.clientY);
       if (h) {
-        const last = view.stroke.visits[view.stroke.visits.length - 1];
-        if (!last || last.kind !== h.kind || last.text !== h.text) view.stroke.visits.push(h);
         if (h.kind === "consonant" && view.stroke.group < 0) {
           view.stroke.group = Number(h.el.dataset.group);
-          drawInner(svg, true);
-        } else if (h.kind === "consonant") {
-          view.stroke.group = Number(h.el.dataset.group);
+          drawInner(svg, view.stroke.group);
         }
-        view.stroke.endedInCenter = h.kind === "space" && view.stroke.visits.some((v) => v.kind !== "space");
+        noteHit(h);
       }
       mark(h);
       drawTrail();
@@ -317,7 +310,7 @@
       if (commit) commitStroke();
       else view.stroke = null;
       view.trail = [];
-      drawInner(svg, false);
+      drawInner(svg, -1);
       drawTrail();
       updatePrediction();
       for (const el of root.querySelectorAll(".on")) el.classList.remove("on");
@@ -340,16 +333,23 @@
       } catch {
         // A synthetic event has no active pointer to capture.
       }
-      view.stroke = { visits: [], endedInCenter: false, startedInCenter: false, pointerId: e.pointerId, group: -1 };
+      view.stroke = {
+        inner: "",
+        outer: null,
+        endedInCenter: false,
+        startedInCenter: false,
+        pointerId: e.pointerId,
+        group: -1,
+      };
       view.trail = [localPoint(svg, e.clientX, e.clientY)];
       const h = hit(svg, e.clientX, e.clientY);
       if (h) {
-        view.stroke.visits.push(h);
         view.stroke.startedInCenter = h.kind === "space";
         if (h.kind === "consonant") {
           view.stroke.group = Number(h.el.dataset.group);
-          drawInner(svg, true);
+          drawInner(svg, view.stroke.group);
         }
+        noteHit(h);
       }
       mark(h);
       drawTrail();
@@ -389,8 +389,8 @@
     body.className = "lotus-body";
     body.append(
       sideColumn([
-        { label: "𑁍", click: () => {}, title: "Lotus" },
-        { label: "◍", click: () => setState(E.halant(state)), title: "Halant" },
+        { label: "→", click: () => setState(E.arrow(state)), title: "Halant", active: state.open },
+        { label: "↺", click: () => setState(E.undo(state)), title: "Undo" },
         { label: "123", click: () => { view.mode = "numbers"; render(); }, title: "Numbers" },
         { label: "☺", click: () => {}, title: "Emoji" },
       ])
@@ -401,8 +401,7 @@
       sideColumn([
         { label: "⌫", click: () => setState(E.backspace(state)), title: "Backspace" },
         { label: "enter", click: () => setState(E.enter(state)), title: "Enter" },
-        { label: "?:", click: () => setState(E.vowel(state, { kind: "sign", sign: "ं" })), title: "Anusvara" },
-        { label: "☺", click: () => {}, title: "Emoji" },
+        { label: "space", click: () => setState(E.space(state)), title: "Space", tall: true },
       ])
     );
     root.append(body);

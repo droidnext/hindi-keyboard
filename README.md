@@ -19,9 +19,11 @@ The globe switches between this swipe keyboard and the lotus keyboard. On the lo
 4. Move out to the outer ring and finish on a vowel, such as **ए**. That gives **से**.
 5. End the stroke back in the center to add a space.
 
+The square keys beside the lotus match the swipe keyboard: arrow, undo, 123, and emoji on the left, and backspace, enter, and a tall space on the right.
+
 The **⌄** on the top bar opens the character panel. Its tabs (सब, ABC, abc, @#$, ا ب) filter the characters. **123** opens the number circle: the left half types Arabic numerals and the right half types Hindi numerals. Tap the same half again to move to the next number.
 
-While the pen is down, the stroke stays drawn on the wheel and the consonant group you touch opens into its letters. Lifting the pen clears the drawing.
+While the pen is down, the stroke stays drawn on the wheel and the consonant group you touch opens across the ring. The stroke keeps the last inner letter seen before it moves to the outer ring, and the outer character the stroke ends on. Lifting the pen clears the drawing.
 
 ## Try it
 
