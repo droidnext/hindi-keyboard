@@ -372,11 +372,9 @@ body {
 }
 
 .lotus-trail {
-  stroke: #1d6fe0;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.9;
+  fill: #1d6fe0;
+  stroke: none;
+  opacity: 0.88;
   pointer-events: none;
 }
 

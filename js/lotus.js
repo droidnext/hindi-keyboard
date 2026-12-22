@@ -205,7 +205,7 @@
     });
 
     svg.append(svgEl("circle", { cx: c, cy: c, r: INNER_R0 - 2, class: "lotus-space", "data-kind": "space" }));
-    const trail = svgEl("polyline", { class: "lotus-trail", points: "", fill: "none" });
+    const trail = svgEl("path", { class: "lotus-trail", d: "" });
     trail.id = "lotus-trail";
     svg.append(trail);
     return svg;
@@ -223,8 +223,30 @@
     const pt = svg.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  // Pens report real pressure. A mouse or finger stays near 0.5, so the stroke
+  // width follows speed instead: a slower stroke looks heavier.
+  function strokeWidth(e, point, prev) {
+    let pressure = e.pressure;
+    if (e.pointerType !== "pen" || !(pressure > 0)) {
+      if (!prev) pressure = 0.45;
+      else {
+        const speed = Math.hypot(point.x - prev.x, point.y - prev.y) / Math.max(point.t - prev.t, 8);
+        pressure = Math.max(0.18, Math.min(1, 1.05 - speed * 1.6));
+      }
+    }
+    const target = 2.4 + pressure * 7.2;
+    return prev ? prev.w * 0.62 + target * 0.38 : target;
+  }
+
+  function sample(svg, e) {
+    const p = localPoint(svg, e.clientX, e.clientY);
+    const point = { x: p.x, y: p.y, t: performance.now(), w: 0 };
+    const prev = view.trail[view.trail.length - 1];
+    point.w = strokeWidth(e, point, prev);
+    return point;
   }
 
   function mark(hitInfo) {
@@ -290,7 +312,7 @@
 
     const onMove = (e) => {
       if (!view.stroke || e.pointerId !== view.stroke.pointerId) return;
-      view.trail.push(localPoint(svg, e.clientX, e.clientY));
+      view.trail.push(sample(svg, e));
       const h = hit(svg, e.clientX, e.clientY);
       if (h) {
         if (h.kind === "consonant" && view.stroke.group < 0) {
@@ -341,7 +363,7 @@
         pointerId: e.pointerId,
         group: -1,
       };
-      view.trail = [localPoint(svg, e.clientX, e.clientY)];
+      view.trail = [sample(svg, e)];
       const h = hit(svg, e.clientX, e.clientY);
       if (h) {
         view.stroke.startedInCenter = h.kind === "space";
@@ -362,7 +384,37 @@
 
   function drawTrail() {
     const trail = root.querySelector("#lotus-trail");
-    if (trail) trail.setAttribute("points", view.trail.join(" "));
+    if (!trail) return;
+    const pts = view.trail;
+    if (pts.length === 0) {
+      trail.setAttribute("d", "");
+      return;
+    }
+    if (pts.length === 1) {
+      const p = pts[0];
+      const r = p.w / 2;
+      trail.setAttribute("d", `M ${p.x - r} ${p.y} a ${r} ${r} 0 1 0 ${p.w} 0 a ${r} ${r} 0 1 0 ${-p.w} 0`);
+      return;
+    }
+    const left = [];
+    const right = [];
+    for (let i = 0; i < pts.length; i++) {
+      const prev = pts[Math.max(0, i - 1)];
+      const next = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = next.x - prev.x;
+      let dy = next.y - prev.y;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len;
+      dy /= len;
+      const hw = pts[i].w / 2;
+      left.push([pts[i].x - dy * hw, pts[i].y + dx * hw]);
+      right.push([pts[i].x + dy * hw, pts[i].y - dx * hw]);
+    }
+    const d = [`M ${left[0][0].toFixed(1)} ${left[0][1].toFixed(1)}`];
+    for (let i = 1; i < left.length; i++) d.push(`L ${left[i][0].toFixed(1)} ${left[i][1].toFixed(1)}`);
+    for (let i = right.length - 1; i >= 0; i--) d.push(`L ${right[i][0].toFixed(1)} ${right[i][1].toFixed(1)}`);
+    d.push("Z");
+    trail.setAttribute("d", d.join(" "));
   }
 
   function updatePrediction() {
