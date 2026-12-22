@@ -9,6 +9,20 @@ Every swipe key holds its letters in alphabet order: **tap** for the first, then
 
 A consonant includes the "a" sound automatically.
 
+## Lotus keyboard
+
+The globe switches between this swipe keyboard and the lotus keyboard. On the lotus, draw one stroke:
+
+1. Start in the center circle, which is the space bar.
+2. Move to a consonant group, such as **श**. That group opens into its letters.
+3. Continue to the letter you want, such as **स**.
+4. Move out to the outer ring and finish on a vowel, such as **ए**. That gives **से**.
+5. End the stroke back in the center to add a space.
+
+The **⌄** on the top bar opens the character panel. Its tabs (सब, ABC, abc, @#$, ا ب) filter the characters. **123** opens the number circle: the left half types Arabic numerals and the right half types Hindi numerals. Tap the same half again to move to the next number.
+
+While the pen is down, the stroke stays drawn on the wheel and the consonant group you touch opens into its letters. Lifting the pen clears the drawing.
+
 ## Try it
 
 Open `index.html` in a browser. No install or build is needed. On a computer, switch the browser to mobile device mode to get touch swipes.

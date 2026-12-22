@@ -77,7 +77,7 @@
   function renderMode() {
     const page = { hindi: "Hindi", latin: "Latin", numbers: "Numbers" }[state.page];
     const pending = state.open ? " · add a vowel, or ◌् to remove the a" : "";
-    els.mode.textContent = page + pending;
+    els.mode.textContent = window.HKLotus && window.HKLotus.visible ? "Lotus" : page + pending;
   }
 
   function cased(letter) {
@@ -296,13 +296,36 @@
 
   els.arrow.addEventListener("click", () => dispatch(E.arrow));
   els.undo.addEventListener("click", () => dispatch(E.undo));
-  els.globe.addEventListener("click", () => dispatch(E.cycle));
+  const lotus = window.HKLotus;
+  const board = document.querySelector(".board");
+  document.getElementById("lotus-host").append(lotus.root);
+  lotus.onChange((next) => {
+    state = next;
+    render();
+  });
+
+  function showLotus(on) {
+    board.hidden = !on ? false : true;
+    if (on) {
+      lotus.setState(state);
+      lotus.show();
+      els.mode.textContent = "Lotus";
+    } else {
+      lotus.hide();
+      render();
+    }
+  }
+
+  // The globe switches between the swipe keyboard and the lotus keyboard.
+  // Pages inside the swipe keyboard still change with its own ABC key.
+  els.globe.addEventListener("click", () => showLotus(!lotus.visible));
   els.switchKey.addEventListener("click", () => dispatch(E.page, els.switchKey.dataset.page));
   els.backspace.addEventListener("click", () => dispatch(E.backspace));
   els.enter.addEventListener("click", () => dispatch(E.enter));
   els.space.addEventListener("click", () => dispatch(E.space));
   els.clear.addEventListener("click", () => {
     state = E.createState();
+    lotus.setState(state);
     render();
   });
 

@@ -236,6 +236,188 @@ body {
   background: #111;
 }
 
+/* Lotus keyboard */
+
+.board[hidden],
+.lotus[hidden] {
+  display: none;
+}
+
+.lotus {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lotus-top,
+.lotus-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  background: #c3c7cf;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.lotus-top-char,
+.lotus-tab,
+.lotus-char {
+  border: 0;
+  background: transparent;
+  color: #222;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 4px;
+}
+
+.lotus-tab {
+  font-weight: 600;
+  border-right: 1px solid #aeb3be;
+}
+
+.lotus-tab.active {
+  background: #fff;
+}
+
+.lotus-expand {
+  margin-left: auto;
+}
+
+.lotus-prediction {
+  font-size: 14px;
+  color: #333;
+}
+
+.lotus-top [hidden] {
+  display: none;
+}
+
+.lotus-body {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 58px;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.lotus-side {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.lotus-key {
+  border: 0;
+  border-radius: 6px;
+  background: #aeb3be;
+  color: #222;
+  font: inherit;
+  font-size: 18px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.lotus-side .lotus-key:first-child {
+  background: #fff;
+}
+
+.lotus-wheel {
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  display: block;
+}
+
+.lotus-disk {
+  fill: #fff;
+}
+
+.lotus-cell {
+  fill: #fff;
+  stroke: #b7bcc5;
+  stroke-width: 1;
+}
+
+.lotus-cell.group-start {
+  stroke: #8e95a1;
+}
+
+.lotus-cell.on,
+.lotus-label.on {
+  fill: #2f7cf6;
+}
+
+.lotus-label {
+  fill: #111;
+  font-size: 16px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.lotus-label.small {
+  font-size: 11px;
+}
+
+.lotus-cell.open {
+  fill: #f4f6fb;
+}
+
+.lotus-label.on {
+  fill: #fff;
+}
+
+.lotus-space {
+  fill: #aeb3be;
+  stroke: #8e95a1;
+}
+
+.lotus-trail {
+  stroke: #1d6fe0;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.lotus-chars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 2px;
+  min-height: 270px;
+  background: #d1d4db;
+}
+
+.lotus-char {
+  min-width: 24px;
+  font-size: 20px;
+}
+
+.number-half {
+  fill: #fff;
+  stroke: #b7bcc5;
+  stroke-width: 1.5;
+}
+
+.number-half:active {
+  fill: #e4e6ea;
+}
+
+.number-label {
+  fill: #111;
+  font-size: 32px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
 /* Flick popup */
 
 .flick {
