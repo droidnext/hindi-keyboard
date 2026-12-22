@@ -4,13 +4,17 @@ const E = require("../js/engine.js");
 const { VOWEL_KEYS } = require("../js/layout.js");
 
 const V = Object.fromEntries(
-  VOWEL_KEYS.flatMap((k) => k.options).map((o) => [o.kind === "vowel" ? o.label : o.sign, o])
+  VOWEL_KEYS.flatMap((k) => k.options).map((o) => [
+    o.kind === "vowel" ? o.label : o.kind === "halant" ? "halant" : o.sign,
+    o,
+  ])
 );
 
 function run(steps) {
   let s = E.createState();
   for (const step of steps) {
     if (step === "ARROW") s = E.arrow(s);
+    else if (step === "HALANT") s = E.vowel(s, V.halant);
     else if (step === "SPACE") s = E.space(s);
     else if (step === "ENTER") s = E.enter(s);
     else if (step === "BACK") s = E.backspace(s);
@@ -21,85 +25,93 @@ function run(steps) {
   return s;
 }
 
-test("A1 namaste", () => {
-  assert.equal(run(["न", "v:अ", "म", "v:अ", "स", "ARROW", "त", "v:ए"]).text, "नमस्ते");
+test("namaste uses the inherent a and the halant key for the conjunct", () => {
+  assert.equal(run(["न", "म", "स", "HALANT", "त", "v:ए"]).text, "नमस्ते");
 });
 
-test("A2 skipping everything gives nmste", () => {
-  assert.equal(run(["न", "ARROW", "म", "ARROW", "स", "ARROW", "त", "v:ए"]).text, "न्म्स्ते");
+test("halant on every consonant removes the inherent a", () => {
+  assert.equal(run(["न", "HALANT", "म", "HALANT", "स", "HALANT", "त", "v:ए"]).text, "न्म्स्ते");
 });
 
-test("A3 seb ends on a bare consonant with space", () => {
+test("seb keeps the final consonant's inherent a", () => {
   assert.equal(run(["स", "v:ए", "ब", "SPACE"]).text, "सेब ");
 });
 
-test("enter commits a bare consonant and a new line", () => {
+test("enter adds a new line after a consonant", () => {
   assert.equal(run(["स", "v:ए", "ब", "ENTER"]).text, "सेब\n");
 });
 
-test("A4/A5 matras", () => {
+test("matras replace the inherent a", () => {
   assert.equal(run(["क", "v:आ"]).text, "का");
   assert.equal(run(["क", "v:इ"]).text, "कि");
 });
 
-test("A6 standalone vowel", () => {
+test("a consonant is written with its inherent a", () => {
+  const s = run(["क"]);
+  assert.equal(s.text, "क");
+  assert.equal(s.open, true);
+});
+
+test("standalone vowel", () => {
   const s = run(["v:ई"]);
   assert.equal(s.text, "ई");
   assert.equal(s.page, "hindi");
 });
 
-test("A7 backspace drops pending consonant", () => {
-  const s = run(["क", "BACK"]);
-  assert.equal(s.text, "");
-  assert.equal(s.pending, "");
-  assert.equal(s.page, "hindi");
+test("halant key types standalone अ at the start", () => {
+  assert.equal(run(["HALANT"]).text, "अ");
 });
 
-test("A8 nuqta then vowel", () => {
+test("backspace deletes the consonant", () => {
+  const s = run(["क", "BACK"]);
+  assert.equal(s.text, "");
+  assert.equal(s.open, false);
+});
+
+test("nuqta then vowel", () => {
   assert.equal(run(["ज", "v:\u093C", "v:आ"]).text, "ज़ा");
 });
 
-test("A9 hindi", () => {
-  assert.equal(run(["ह", "v:इ", "न", "ARROW", "द", "v:ई"]).text, "हिन्दी");
+test("hindi", () => {
+  assert.equal(run(["ह", "v:इ", "न", "HALANT", "द", "v:ई"]).text, "हिन्दी");
 });
 
-test("A10 arrow does nothing without a consonant", () => {
-  const s = run(["ARROW"]);
-  assert.equal(s.text, "");
-  assert.equal(s.page, "hindi");
+test("arrow adds a halant to the consonant just typed", () => {
+  assert.equal(run(["स", "ARROW"]).text, "स्");
+  assert.equal(run(["ARROW"]).text, "");
 });
 
 test("signs: anusvara on consonant and after standalone vowel", () => {
   assert.equal(run(["क", "v:ं"]).text, "कं");
-  assert.equal(run(["v:अ", "v:ं"]).text, "अं");
+  assert.equal(run(["HALANT", "v:ं"]).text, "अं");
 });
 
 test("backspace removes matra before consonant", () => {
-  assert.equal(run(["क", "v:इ", "BACK"]).text, "क");
+  const s = run(["क", "v:इ", "BACK"]);
+  assert.equal(s.text, "क");
+  assert.equal(s.open, true);
 });
 
 test("undo restores previous state", () => {
   const s = run(["क", "v:आ", "UNDO"]);
-  assert.equal(s.text, "");
-  assert.equal(s.pending, "क");
-  assert.equal(s.page, "hindi");
+  assert.equal(s.text, "क");
+  assert.equal(s.open, true);
 });
 
-test("the next consonant joins the pending one with a halant", () => {
+test("the next consonant keeps the inherent a", () => {
   const s = run(["न", "म"]);
-  assert.equal(s.text, "न्");
-  assert.equal(s.pending, "म");
-  assert.equal(run(["स", "ब"]).text, "स्");
+  assert.equal(s.text, "नम");
+  assert.equal(s.open, true);
+  assert.equal(run(["स", "ब"]).text, "सब");
 });
 
-test("switching page keeps the pending consonant", () => {
+test("switching page keeps the typed consonant", () => {
   let s = E.consonant(E.createState(), "क");
   s = E.cycle(s);
   assert.equal(s.page, "latin");
-  assert.equal(s.pending, "क");
+  assert.equal(s.text, "क");
   s = E.insert(s, "a");
   assert.equal(s.text, "कa");
-  assert.equal(s.pending, "");
 });
 
 test("shift toggles case and cycles back to hindi", () => {
@@ -128,12 +140,18 @@ test("vowel keys follow center, left, up, right, down", () => {
   assert.deepEqual(order("ri"), ["ऋ", "ॠ", "ऌ", "ॡ", "ए"]);
   assert.deepEqual(order("ai"), ["ऐ", "ओ", "औ", "ऍ", "ऑ"]);
   assert.deepEqual(
-    VOWEL_KEYS.find((k) => k.id === "a").options.map((o) => o.kind === "vowel" ? o.label : o.sign),
-    ["अ", "\u093C", "ं", "ँ", "ः"]
+    VOWEL_KEYS.find((k) => k.id === "a").options.map((o) =>
+      o.kind === "vowel" ? o.label : o.kind === "halant" ? "halant" : o.sign
+    ),
+    ["halant", "\u093C", "ं", "ँ", "ः"]
   );
 });
 
 test("nuqta is ignored on conjuncts and repeats", () => {
   assert.equal(run(["क्ष", "v:\u093C", "v:आ"]).text, "क्षा");
-  assert.equal(run(["क", "v:\u093C", "v:\u093C", "v:अ"]).text, "क़");
+  assert.equal(run(["क", "v:\u093C", "v:\u093C", "v:आ"]).text, "क़ा");
+});
+
+test("a vowel after a matra is standalone", () => {
+  assert.equal(run(["क", "v:आ", "v:ए"]).text, "काए");
 });

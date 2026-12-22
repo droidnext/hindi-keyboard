@@ -2,7 +2,7 @@
 
 Status: Draft v3 · Prototype: plain HTML + CSS + JavaScript (`index.html`)
 
-The current layout is idea 2: consonants and vowels share one page, and the globe cycles to a Latin page and a numbers page. The separate vowel page described below is the earlier design.
+The current layout is idea 1 from the latest sketch: consonants and vowels share one page, a consonant is typed with its inherent "a", and the former **अ** key is the halant **◌्**. The globe cycles to a Latin page and a numbers page. The separate vowel page described below is an earlier design.
 
 ## 1. Summary
 
@@ -12,7 +12,7 @@ A mobile keyboard for typing Hindi in Devanagari with very few keys. It works on
 2. The **vowel keyboard opens immediately**. It is a 2×2 grid of four swipe keys, used the same way as the consonant keys. Choosing a vowel attaches its **matra** to the consonant (`क` + `ए` → `के`).
 3. You can **skip** the vowel with the corner arrow, which joins the consonant to the next one with a halant (`स` → `स्`).
 
-The inherent "a" sound is **never** added for you. You type it by tapping **अ**.
+A consonant now includes the inherent "a" sound automatically. Tap the halant key **◌्** to remove it and join the next consonant.
 
 ## 2. Goals and non-goals
 

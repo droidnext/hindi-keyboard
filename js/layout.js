@@ -14,7 +14,13 @@
   const VOWEL_KEYS = [
     {
       id: "a",
-      options: [vowel("अ", ""), { label: "\u25CC" + NUQTA, kind: "nuqta", sign: NUQTA }, sign("ं"), sign("ँ"), sign("ः")],
+      options: [
+        { label: "\u25CC" + HALANT, kind: "halant", sign: HALANT },
+        { label: "\u25CC" + NUQTA, kind: "nuqta", sign: NUQTA },
+        sign("ं"),
+        sign("ँ"),
+        sign("ः"),
+      ],
     },
     { id: "aa", options: [vowel("आ", "ा"), vowel("इ", "ि"), vowel("ई", "ी"), vowel("उ", "ु"), vowel("ऊ", "ू")] },
     { id: "ri", options: [vowel("ऋ", "ृ"), vowel("ॠ", "ॄ"), vowel("ऌ", "ॢ"), vowel("ॡ", "ॣ"), vowel("ए", "े")] },
@@ -44,7 +50,7 @@
     consonant("ta", ["त", "थ", "द", "ध", "न"]),
     consonant("pa", ["प", "फ", "ब", "भ", "म"]),
     consonant("ya", ["य", "र", "ल", "व", "ह"]),
-    key("a", "vowel", "अ", { vowel: "a" }),
+    key("a", "vowel", "\u25CC" + HALANT, { vowel: "a" }),
     consonant("sha", ["श", "ष", "स", "क्ष", "ज्ञ"]),
     key("aa", "vowel", "आ", { vowel: "aa" }),
     key("ri", "vowel", "ऋ", { vowel: "ri" }),

@@ -2,12 +2,12 @@
 
 A mobile keyboard prototype for typing Hindi in Devanagari, one syllable at a time. You flick a consonant, as on a Japanese phone keyboard, and then tap its vowel.
 
-- **Hindi page:** the consonants and the four vowel keys (अ, आ, ऋ, ऐ) are on the same page. Picking a consonant leaves it underlined. You swipe its vowel without the keyboard changing.
+- **Hindi page:** the consonants and the vowel keys are on the same page. A consonant is typed with its inherent "a" sound. The key that used to be **अ** is now the halant **◌्**, which removes that "a" so the next consonant joins it.
 - **Latin and numbers:** the grey key under undo (ABC, 123, or क) jumps to the next page, and the globe cycles them too. Latin letters are grouped like a phone keypad and swiped the same way. `a/A` flips the letter you just typed, so a then a/A becomes A.
 
-Every swipe key holds its letters in alphabet order: **tap** for the first, then swipe **left, up, right, down**. For example, क gives क ख ग घ ङ, and आ gives आ इ ई उ ऊ. The vowel screen's अ key is the exception: tap it for the "a" sound, and swipe it for the signs (nuqta left, anusvara up, candrabindu right, visarga down).
+Every swipe key holds its letters in alphabet order: **tap** for the first, then swipe **left, up, right, down**. For example, क gives क ख ग घ ङ, and आ gives आ इ ई उ ऊ. The halant key is the exception: tap it to add the halant, and swipe it for the signs (nuqta left, anusvara up, candrabindu right, visarga down). At the start of the text, or after a space, tapping it types the standalone vowel **अ**.
 
-The "a" sound is never added automatically. You type it by tapping **अ**.
+A consonant includes the "a" sound automatically.
 
 ## Try it
 
@@ -25,17 +25,18 @@ python3 -m http.server 8765
 | To get | Do this |
 |--------|---------|
 | A consonant with a vowel sign (के) | Pick the consonant, then swipe to the vowel (ए is ऋ swiped down) |
-| The "a" sound (न) | Pick the consonant, then tap **अ** |
-| A consonant joined to the next one (स्) | Pick the consonant, then the next consonant, or tap the **arrow** |
-| The end of a word on a bare consonant (सेब) | Pick the consonant, then tap **space** |
+| The "a" sound (न) | Pick the consonant |
+| A consonant joined to the next one (स्) | Pick the consonant, then tap **◌्** or the **arrow** |
+| The end of a word on a consonant with its "a" (सेब) | Pick the consonant, then tap **space** |
 | A new line | Tap **enter** |
-| A standalone vowel (ई) | Tap **अ** on the consonant screen, then swipe to the vowel |
+| A standalone vowel (ई) | Swipe to the vowel when no consonant is waiting |
+| A standalone vowel (अ) | Tap **◌्** at the start, or after a space |
 
 Examples:
 
-- **नमस्ते:** न (त down) + tap अ, म (प down) + tap अ, स (श up) + arrow, त + ए (ऋ down)
+- **नमस्ते:** न (त down), म (प down), स (श up) + ◌्, त + ए (ऋ down)
 - **सेब:** स (श up) + ए (ऋ down), ब (प up) + space
-- Skipping every vowel for "namaste" gives **न्म्स्ते**, because the arrow always adds a halant.
+- Adding a halant after every consonant for "namaste" gives **न्म्स्ते**.
 
 ## Documentation
 

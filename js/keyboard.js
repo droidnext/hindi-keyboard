@@ -41,8 +41,8 @@
       renderedPage = state.page;
       renderPage();
     }
-    els.arrow.classList.toggle("highlight", state.pending !== "");
-    const waiting = state.pending !== "";
+    els.arrow.classList.toggle("highlight", state.open);
+    const waiting = state.open;
     for (const btn of els.center.querySelectorAll(".consonant")) {
       btn.classList.toggle("waiting", waiting);
     }
@@ -59,10 +59,14 @@
   function renderOutput() {
     els.output.textContent = "";
     els.output.append(document.createTextNode(state.text));
-    if (state.pending) {
+    if (state.open && state.text) {
+      const chars = Array.from(state.text);
+      let tail = chars.pop();
+      if (tail === "\u093C" && chars.length) tail = chars.pop() + tail;
+      els.output.textContent = chars.join("");
       const span = document.createElement("span");
       span.className = "pending";
-      span.textContent = state.pending;
+      span.textContent = tail;
       els.output.append(span);
     }
     const caret = document.createElement("span");
@@ -72,7 +76,7 @@
 
   function renderMode() {
     const page = { hindi: "Hindi", latin: "Latin", numbers: "Numbers" }[state.page];
-    const pending = state.pending ? ` · vowel for “${state.pending}”, or → to join` : "";
+    const pending = state.open ? " · add a vowel, or ◌् to remove the a" : "";
     els.mode.textContent = page + pending;
   }
 
@@ -130,7 +134,11 @@
   }
 
   function optionBlocked(option) {
-    return option.kind === "nuqta" && Array.from(state.pending).length !== 1;
+    if (option.kind !== "nuqta") return false;
+    if (!state.open) return true;
+    const chars = Array.from(state.text);
+    const last = chars[chars.length - 1];
+    return last === "\u093C" || state.text.endsWith("क्ष") || state.text.endsWith("ज्ञ");
   }
 
   // ---------- Flick gesture ----------

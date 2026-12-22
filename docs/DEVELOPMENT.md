@@ -49,15 +49,16 @@ The state is `{ text, pending, page, caps, history }`:
 | Function | What it does |
 |----------|--------------|
 | `createState()` | Empty state on the Hindi page |
-| `consonant(state, letter)` | Sets the pending consonant. A consonant already pending is joined with a halant first |
-| `vowel(state, option)` | Applies a matra to the pending consonant, or inserts a standalone vowel |
-| `arrow(state)` | Adds a halant to the pending consonant |
-| `space(state)` | Commits the bare pending consonant, then a space |
-| `enter(state)` | Commits the bare pending consonant, then a new line |
-| `insert(state, ch)` | Inserts a Latin letter or digit. A pending consonant is committed bare first |
-| `page(state, name)` / `cycle(state)` | Changes page, keeping the pending consonant |
+| `consonant(state, letter)` | Writes the consonant with its inherent "a". The next consonant keeps that "a" |
+| `vowel(state, option)` | Applies a matra to the consonant just typed, or inserts a standalone vowel |
+| `halant(state)` | Adds a halant to the consonant just typed. At the start, or after a space, types standalone **अ** |
+| `arrow(state)` | Adds a halant to the consonant just typed |
+| `space(state)` | Adds a space |
+| `enter(state)` | Adds a new line |
+| `insert(state, ch)` | Inserts a Latin letter or digit |
+| `page(state, name)` / `cycle(state)` | Changes page |
 | `shift(state)` | Flips the case of the Latin letter just typed. If the last character is not a letter, toggles case for the letters that follow |
-| `backspace(state)` | Drops the pending consonant, or deletes one character |
+| `backspace(state)` | Deletes one character |
 | `undo(state)` | Goes back one step |
 
 ### `js/keyboard.js`: UI
