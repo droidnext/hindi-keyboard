@@ -264,7 +264,7 @@
     view.stroke = null;
     if (!stroke) return;
     if (!stroke.inner && !stroke.outer) {
-      if (stroke.startedInCenter) setState(E.space(state));
+      if (stroke.startedInCenter) setState(E.arrow(state));
       return;
     }
 
@@ -277,7 +277,7 @@
       else if (mark.kind === "nuqta") s = E.vowel(s, { kind: "nuqta", sign: "़" });
       else if (mark.kind === "sign") s = E.vowel(s, { kind: "sign", sign: mark.text.replace("◌", "") });
     }
-    if (stroke.endedInCenter && (stroke.inner || stroke.outer)) s = E.space(s);
+    if (stroke.endedInCenter && (stroke.inner || stroke.outer)) s = E.arrow(s);
     setState(s);
   }
 
@@ -476,8 +476,11 @@
     svg.addEventListener("click", (e) => {
       const target = e.target.closest("[data-script], [data-kind]");
       if (!target) return;
-      if (target.dataset.kind === "space") setState(E.space(state));
-      else cycleNumber(target.dataset.script);
+      if (target.dataset.kind === "space") {
+        // Same role as the arrow: finish the current digit so the next tap
+        // starts a new one, without inserting a space.
+        view.number = null;
+      } else cycleNumber(target.dataset.script);
     });
     body.append(svg);
 
